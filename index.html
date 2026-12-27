@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Posada Exótica · Agenda de Reservaciones · Choroní</title>
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Posada Exótica" />
+  <meta name="description" content="Agenda de reservaciones para las 10 habitaciones identificadas por color de Posada Exótica en Choroní." />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    /* Utilidades mínimas complementarias y estilos de impresión */
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Ocultar scrollbar en tiras de pestañas móviles manteniendo desplazamiento */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Sombra sutil en columna fija del calendario */
+    .sticky-col-shadow {
+      box-shadow: 4px 0 10px -6px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Barra de reserva con recorte limpio */
+    .res-bar {
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .res-bar:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      z-index: 15;
+    }
+
+    /* Animación suave para modal y toast */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-enter { animation: fadeSlideUp 0.18s ease-out; }
+
+    /* Colores de foco consistentes */
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: -1px;
+    }
+
+    /* Estilos de impresión limpios */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #111827 !important; }
+      .print-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-[1380px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- ENCABEZADO -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="rounded-xl px-2 py-1 shrink-0 border border-[var(--border)] flex items-center justify-center shadow-sm" style="background: #FFFFFF;">
+          <img src="./icons/logo.webp" alt="Logo Posada Exótica" class="h-11 w-auto object-contain block" />
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)] truncate">
+            Posada Exótica · Choroní
+          </h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Agenda de 10 habitaciones por color · Control por noche y pagos
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button id="btn-install-pwa" type="button"
+          class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-90 transition cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          Instalar app
+        </button>
+        <button id="btn-export-csv" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar CSV
+        </button>
+        <button id="btn-backup-menu" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          Ajustes
+        </button>
+        <button id="btn-new-booking" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nueva reserva
+        </button>
+      </div>
+    </header>
+
+    <!-- BANNER DE DATOS DE DEMOSTRACIÓN (se oculta si se limpia o se descarta) -->
+    <div id="demo-banner" class="hidden no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs">
+      <div class="flex items-start sm:items-center gap-2 text-[var(--muted-foreground)]">
+        <span class="inline-block w-2 h-2 rounded-full mt-1 sm:mt-0 shrink-0" style="background: var(--warning);"></span>
+        <span>
+          <strong class="text-[var(--foreground)]">Ejemplo precargado:</strong> incluimos reservas de demostración para fin de año. Todo se guarda en tu navegador.
+        </span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-clear-demo" type="button"
+          class="px-2.5 py-1.5 rounded-lg font-medium border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+          Empezar en blanco
+        </button>
+        <button id="btn-dismiss-demo" type="button"
+          class="px-2 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Ocultar
+        </button>
+      </div>
+    </div>
+
+    <!-- TARJETAS RESUMEN (KPIs) -->
+    <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
+
+    <!-- NAVEGACIÓN PRINCIPAL -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-[var(--border)] no-print" role="tablist">
+      <button data-tab="agenda" role="tab"
+        class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Agenda
+      </button>
+      <button data-tab="reservas" role="tab"
+        class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Registro (<span id="tab-count-reservas">0</span>)
+      </button>
+      <button data-tab="habitaciones" role="tab"
+        class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+        Habitaciones (10)
+      </button>
+      <button data-tab="formulario" role="tab"
+        class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <span id="tab-label-form">Ingresar reserva</span>
+      </button>
+    </nav>
+
+    <!-- =================================================== -->
+    <!-- VISTA 1: AGENDA / CALENDARIO POR HABITACIÓN         -->
+    <!-- =================================================== -->
+    <main id="view-agenda" class="space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 print-card">
+        <!-- Controles del calendario -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center rounded-lg border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+              <button id="cal-prev" type="button" title="Periodo anterior"
+                class="px-2.5 py-1.5 text-xs hover:bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer" aria-label="Anterior">◀</button>
+              <button id="cal-today" type="button"
+                class="px-3 py-1.5 text-xs font-semibold border-x border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer">Hoy</button>
+              <button id="cal-next" type="button" title="Periodo siguiente"
+                class="px-2.5 py-1.5 text-xs hover:bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer" aria-label="Siguiente">▶</button>
+            </div>
+            <h2 id="cal-title" class="text-sm sm:text-base font-bold text-[var(--foreground)] capitalize"></h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <label class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
+              Ir a:
+              <input id="cal-jump" type="date"
+                class="px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+            <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+              <button data-span="7" class="span-btn px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer">7 días</button>
+              <button data-span="14" class="span-btn px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer">14 días</button>
+              <button data-span="30" class="span-btn px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer">30 días</button>
+            </div>
+            <button id="btn-print" type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+              Imprimir
+            </button>
+          </div>
+        </div>
+
+        <!-- Leyenda compacta -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+          <span>Haz clic en una <strong class="text-[var(--foreground)]">celda libre</strong> para crear una reserva en esa habitación y fecha, o en una <strong class="text-[var(--foreground)]">barra de reserva</strong> para ver detalles y pagos.</span>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="inline-block w-2.5 h-2.5 rounded-full" style="background: var(--warning);"></span>
+              Con saldo pendiente
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="inline-block w-2.5 h-2.5 rounded-full" style="background: var(--success);"></span>
+              Pagada
+            </span>
+          </div>
+        </div>
+
+        <!-- Rejilla de calendario -->
+        <div class="overflow-x-auto rounded-xl border border-[var(--border)]">
+          <div id="calendar-grid"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- =================================================== -->
+    <!-- VISTA 2: REGISTRO / LISTA ORDENADA DE RESERVAS      -->
+    <!-- =================================================== -->
+    <section id="view-reservas" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 print-card">
+        <!-- Búsqueda y filtros -->
+        <div class="flex flex-col md:flex-row gap-2.5 no-print">
+          <div class="relative flex-1 min-w-0">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="filter-search" type="search" placeholder="Buscar por nombre, cédula, procedencia, habitación u observación..."
+              class="w-full pl-9 pr-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="filter-category" class="px-2.5 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="todas">Todas las categorías</option>
+              <option value="Matrimonial">Matrimoniales (7)</option>
+              <option value="Triple">Triples (2)</option>
+              <option value="Cuádruple">Cuádruple (1)</option>
+            </select>
+            <select id="filter-payment" class="px-2.5 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="todos">Todos los pagos</option>
+              <option value="pendiente">Con saldo pendiente</option>
+              <option value="pagada">Pagadas completo</option>
+            </select>
+            <select id="filter-transport" class="px-2.5 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="todos">Todo transporte</option>
+              <option value="Carro">Carro</option>
+              <option value="Moto">Moto</option>
+              <option value="Bus">Bus</option>
+              <option value="Taxi">Taxi</option>
+            </select>
+            <select id="filter-sort" class="px-2.5 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="checkInAsc">Entrada (próximas)</option>
+              <option value="checkInDesc">Entrada (más lejanas)</option>
+              <option value="pendingDesc">Mayor saldo pendiente</option>
+              <option value="room">Por habitación</option>
+              <option value="newest">Recién agregadas</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Totales de resultados filtrados -->
+        <div id="filtered-summary" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]"></div>
+
+        <!-- Tabla en escritorio -->
+        <div class="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2.5 px-3 font-semibold">Habitación asignada</th>
+                <th class="py-2.5 px-3 font-semibold">Responsable / Cédula</th>
+                <th class="py-2.5 px-3 font-semibold">Procedencia / Transp.</th>
+                <th class="py-2.5 px-3 font-semibold">Entrada (día y fecha)</th>
+                <th class="py-2.5 px-3 font-semibold">Salida (día y fecha)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Noches</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Reservó</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Pendiente</th>
+                <th class="py-2.5 px-3 font-semibold">Estado</th>
+                <th class="py-2.5 px-3 font-semibold text-right no-print">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="reservas-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+
+        <!-- Tarjetas en móvil -->
+        <div id="reservas-cards" class="md:hidden space-y-2.5"></div>
+
+        <!-- Estado vacío -->
+        <div id="reservas-empty" class="hidden py-10 text-center space-y-2">
+          <p class="text-sm font-semibold text-[var(--foreground)]">No hay reservaciones que coincidan</p>
+          <p class="text-xs text-[var(--muted-foreground)]">Ajusta los filtros o registra una nueva reservación para Posada Exótica.</p>
+          <button type="button" onclick="openNewBookingForm()"
+            class="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
+            + Ingresar reserva
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- VISTA 3: HABITACIONES (10) + TARIFAS                -->
+    <!-- =================================================== -->
+    <section id="view-habitaciones" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-[var(--foreground)]">Disponibilidad de las 10 habitaciones</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Elige una fecha para ver qué habitaciones están libres, ocupadas o con entrada/salida ese día.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="text-xs text-[var(--muted-foreground)]" for="rooms-check-date">Fecha:</label>
+          <input id="rooms-check-date" type="date"
+            class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <span id="rooms-check-weekday" class="text-xs font-semibold capitalize text-[var(--primary)]"></span>
+        </div>
+      </div>
+
+      <div id="rooms-grid-container" class="space-y-4"></div>
+
+      <!-- Panel de Tarifas por noche -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Tarifas base por noche</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Se usan como sugerencia automática al llenar el formulario (siempre puedes ajustar el monto en cada reserva).</p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            Moneda:
+            <select id="setting-currency" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="$">USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="Bs.">Bolívares (Bs.)</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="block space-y-1 text-xs">
+            <span class="font-medium text-[var(--muted-foreground)]">Matrimonial (7 habitaciones)</span>
+            <input id="rate-Matrimonial" type="number" min="0" step="1"
+              class="w-full px-3 py-2 rounded-lg text-sm font-semibold tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </label>
+          <label class="block space-y-1 text-xs">
+            <span class="font-medium text-[var(--muted-foreground)]">Triple (2 habitaciones)</span>
+            <input id="rate-Triple" type="number" min="0" step="1"
+              class="w-full px-3 py-2 rounded-lg text-sm font-semibold tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </label>
+          <label class="block space-y-1 text-xs">
+            <span class="font-medium text-[var(--muted-foreground)]">Cuádruple (1 habitación)</span>
+            <input id="rate-Cuádruple" type="number" min="0" step="1"
+              class="w-full px-3 py-2 rounded-lg text-sm font-semibold tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </label>
+        </div>
+        <div class="flex justify-end">
+          <button id="btn-save-rates" type="button"
+            class="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+            Guardar tarifas
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- VISTA 4: FORMULARIO PARA INGRESAR / EDITAR RESERVA  -->
+    <!-- =================================================== -->
+    <section id="view-formulario" class="hidden">
+      <form id="booking-form" class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        <!-- Columna izquierda: campos -->
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-5">
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-[var(--border)]">
+            <div>
+              <h2 id="form-heading" class="text-base font-bold text-[var(--foreground)]">Nueva reservación</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Completa los datos y la agenda ordenará automáticamente día de la semana, noches y saldo.</p>
+            </div>
+            <button id="btn-cancel-edit" type="button" class="hidden text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+              Cancelar edición
+            </button>
+          </div>
+
+          <input type="hidden" id="field-id" />
+
+          <!-- PASO 1: FECHAS (entrada y salida) -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Fechas de estadía</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label for="field-checkIn" class="block text-xs font-semibold text-[var(--foreground)]">Fecha de entrada *</label>
+                <input id="field-checkIn" type="date" required
+                  class="w-full px-3 py-2 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                <p id="preview-checkIn" class="text-xs font-medium text-[var(--primary)] capitalize min-h-[18px]"></p>
+              </div>
+              <div class="space-y-1">
+                <label for="field-checkOut" class="block text-xs font-semibold text-[var(--foreground)]">Fecha de salida *</label>
+                <input id="field-checkOut" type="date" required
+                  class="w-full px-3 py-2 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                <p id="preview-checkOut" class="text-xs font-medium text-[var(--primary)] capitalize min-h-[18px]"></p>
+              </div>
+            </div>
+            <div id="nights-pill" class="hidden text-xs px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] inline-flex items-center gap-2"></div>
+          </div>
+
+          <!-- PASO 2: HABITACIÓN ASIGNADA POR COLOR -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Habitación asignada (por color) *</h3>
+              <span id="selected-room-label" class="text-xs font-semibold text-[var(--foreground)]"></span>
+            </div>
+            <div class="space-y-1">
+              <label for="field-room" class="block text-xs font-semibold text-[var(--foreground)]">¿Qué habitación le asignas a esta reserva? *</label>
+              <select id="field-room" required
+                class="w-full px-3 py-2 rounded-lg text-sm font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              </select>
+              <p class="text-xs text-[var(--muted-foreground)]">Elige en la lista o toca el color de la habitación aquí abajo. El estado se actualiza según las fechas elegidas.</p>
+            </div>
+            <div id="room-picker" class="space-y-3"></div>
+            <div id="conflict-alert" class="hidden rounded-xl border p-3 text-xs space-y-2"></div>
+          </div>
+
+          <!-- PASO 3: DATOS DEL RESPONSABLE -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3. Datos del responsable</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1 sm:col-span-2">
+                <label for="field-guestName" class="block text-xs font-semibold text-[var(--foreground)]">Nombre de la persona responsable de la reserva *</label>
+                <input id="field-guestName" type="text" required placeholder="Ej: María Fernanda González"
+                  class="w-full px-3 py-2 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+              </div>
+              <div class="space-y-1">
+                <label for="field-cedula" class="block text-xs font-semibold text-[var(--foreground)]">Cédula de identidad *</label>
+                <input id="field-cedula" type="text" required placeholder="Ej: V-18.452.310"
+                  class="w-full px-3 py-2 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+              </div>
+              <div class="space-y-1">
+                <label for="field-phone" class="block text-xs font-semibold text-[var(--foreground)]">Teléfono / WhatsApp <span class="font-normal text-[var(--muted-foreground)]">(opcional)</span></label>
+                <input id="field-phone" type="tel" placeholder="Ej: 0414-1234567"
+                  class="w-full px-3 py-2 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+              </div>
+              <div class="space-y-1 sm:col-span-2">
+                <label for="field-origin" class="block text-xs font-semibold text-[var(--foreground)]">Lugar de procedencia *</label>
+                <input id="field-origin" type="text" required list="cities-list" placeholder="Ej: Caracas, Maracay, Valencia..."
+                  class="w-full px-3 py-2 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+                <datalist id="cities-list">
+                  <option value="Caracas"></option>
+                  <option value="Maracay"></option>
+                  <option value="Valencia"></option>
+                  <option value="Barquisimeto"></option>
+                  <option value="Maracaibo"></option>
+                  <option value="Los Teques"></option>
+                  <option value="La Victoria"></option>
+                  <option value="Turmero"></option>
+                  <option value="Cagua"></option>
+                  <option value="Puerto Cabello"></option>
+                  <option value="San Felipe"></option>
+                  <option value="Mérida"></option>
+                  <option value="Lechería"></option>
+                  <option value="Puerto Ordaz"></option>
+                </datalist>
+              </div>
+            </div>
+
+            <!-- Medio de transporte (selección simple) -->
+            <div class="space-y-1.5 pt-1">
+              <span class="block text-xs font-semibold text-[var(--foreground)]">Medio de transporte a utilizar (selección simple) *</span>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="transport-group">
+                <label class="transport-option cursor-pointer">
+                  <input type="radio" name="transport" value="Carro" class="sr-only" checked />
+                  <div class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
+                    Carro
+                  </div>
+                </label>
+                <label class="transport-option cursor-pointer">
+                  <input type="radio" name="transport" value="Moto" class="sr-only" />
+                  <div class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>
+                    Moto
+                  </div>
+                </label>
+                <label class="transport-option cursor-pointer">
+                  <input type="radio" name="transport" value="Bus" class="sr-only" />
+                  <div class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+                    Bus
+                  </div>
+                </label>
+                <label class="transport-option cursor-pointer">
+                  <input type="radio" name="transport" value="Taxi" class="sr-only" />
+                  <div class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01"/><path d="M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2"/><path d="M19 18v2"/></svg>
+                    Taxi
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- PASO 4: PAGOS POR NOCHE -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">4. Control de pago</h3>
+              <button id="btn-mark-full-paid" type="button"
+                class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">
+                Marcar como pagado completo
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="space-y-1">
+                <label for="field-rate" class="block text-xs font-semibold text-[var(--foreground)]">Tarifa por noche (<span class="currency-symbol">$</span>)</label>
+                <input id="field-rate" type="number" min="0" step="0.01" placeholder="0"
+                  class="w-full px-3 py-2 rounded-lg text-sm tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div class="space-y-1">
+                <label for="field-total" class="block text-xs font-semibold text-[var(--foreground)]">Total estadía (<span class="currency-symbol">$</span>)</label>
+                <input id="field-total" type="number" min="0" step="0.01" placeholder="0"
+                  class="w-full px-3 py-2 rounded-lg text-sm tabular-nums font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div class="space-y-1">
+                <label for="field-deposit" class="block text-xs font-semibold text-[var(--foreground)]">Cuánto reservó (<span class="currency-symbol">$</span>) *</label>
+                <input id="field-deposit" type="number" min="0" step="0.01" required placeholder="0"
+                  class="w-full px-3 py-2 rounded-lg text-sm tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div class="space-y-1">
+                <label for="field-pending" class="block text-xs font-semibold text-[var(--foreground)]">Pendiente por cancelar (<span class="currency-symbol">$</span>) *</label>
+                <input id="field-pending" type="number" min="0" step="0.01" required placeholder="0"
+                  class="w-full px-3 py-2 rounded-lg text-sm tabular-nums font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
+              <input id="field-autoCalc" type="checkbox" checked class="accent-[var(--primary)]" />
+              Calcular automáticamente total (noches × tarifa) y saldo pendiente (total − reservó)
+            </label>
+          </div>
+
+          <!-- PASO 5: OBSERVACIONES Y ESTADO -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">5. Observaciones y estado</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2 space-y-1">
+                <label for="field-notes" class="block text-xs font-semibold text-[var(--foreground)]">Observaciones</label>
+                <textarea id="field-notes" rows="3" placeholder="Hora estimada de llegada, si traen niños o mascotas, pago móvil/Zelle, requerimientos especiales..."
+                  class="w-full px-3 py-2 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]"></textarea>
+              </div>
+              <div class="space-y-1">
+                <label for="field-status" class="block text-xs font-semibold text-[var(--foreground)]">Estado de la reserva</label>
+                <select id="field-status" class="w-full px-3 py-2 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="Confirmada">Confirmada</option>
+                  <option value="Pendiente">Pendiente por abono</option>
+                  <option value="Check-in">En la posada (Check-in)</option>
+                  <option value="Check-out">Finalizada (Check-out)</option>
+                  <option value="Cancelada">Cancelada</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+            <button type="button" id="btn-reset-form"
+              class="px-4 py-2 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+              Limpiar formulario
+            </button>
+            <button type="submit" id="btn-submit-form"
+              class="px-5 py-2.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              Guardar reservación
+            </button>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Vista previa en vivo -->
+        <aside class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4 lg:sticky lg:top-4">
+          <div class="pb-3 border-b border-[var(--border)]">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Resumen en vivo</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Así quedará registrada en tu agenda:</p>
+          </div>
+          <div id="live-summary" class="space-y-3 text-xs"></div>
+        </aside>
+      </form>
+    </section>
+
+  </div>
+
+  <!-- MODAL: DETALLE DE RESERVA -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-[1px]">
+    <div class="modal-enter w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+      <div id="modal-detail-content"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: AJUSTES / RESPALDO -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-[1px]">
+    <div class="modal-enter w-full max-w-md max-h-[90vh] overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+        <h2 class="text-sm font-bold text-[var(--foreground)]">Ajustes y respaldo de datos</h2>
+        <button type="button" onclick="closeModal('modal-settings')" class="text-sm px-2 py-1 rounded-lg hover:bg-[var(--secondary)] text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-xs text-[var(--muted-foreground)]">
+        <p>Todas tus reservaciones se guardan automáticamente en este navegador. Para no perder nada ni pasarlo a otro teléfono/PC, descarga una copia de respaldo en JSON.</p>
+        <div class="flex flex-col gap-2">
+          <button id="btn-export-json" type="button"
+            class="w-full py-2.5 px-3 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+            Descargar respaldo JSON
+          </button>
+          <label class="w-full py-2.5 px-3 rounded-lg font-semibold text-center border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+            Importar respaldo JSON
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btn-load-demo" type="button"
+            class="w-full py-2 px-3 rounded-lg font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+            Cargar datos de demostración
+          </button>
+          <button id="btn-toggle-theme" type="button"
+            class="w-full py-2 px-3 rounded-lg font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+            Cambiar tema (Claro / Oscuro)
+          </button>
+          <button id="btn-wipe-all" type="button"
+            class="w-full py-2 px-3 rounded-lg font-medium border border-[var(--error)] text-[var(--error)] hover:opacity-80 cursor-pointer">
+            Borrar todas las reservaciones
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg max-w-[92vw] text-center"></div>
+
+  <script>
+    // =========================================================================
+    // DEFINICIÓN DE LAS 10 HABITACIONES DE POSADA EXÓTICA EN CHORONÍ
+    // =========================================================================
+    const ROOMS = [
+      // Matrimoniales (7)
+      { id: 'azul',      name: 'Azul',      category: 'Matrimonial', capacity: 2, bg: '#2563EB', fg: '#FFFFFF', border: '#1D4ED8', dot: '#2563EB' },
+      { id: 'verde',     name: 'Verde',     category: 'Matrimonial', capacity: 2, bg: '#16A34A', fg: '#FFFFFF', border: '#15803D', dot: '#16A34A' },
+      { id: 'rosada',    name: 'Rosada',    category: 'Matrimonial', capacity: 2, bg: '#DB2777', fg: '#FFFFFF', border: '#BE185D', dot: '#DB2777' },
+      { id: 'lila',      name: 'Lila',      category: 'Matrimonial', capacity: 2, bg: '#9333EA', fg: '#FFFFFF', border: '#7E22CE', dot: '#9333EA' },
+      { id: 'turquesa',  name: 'Turquesa',  category: 'Matrimonial', capacity: 2, bg: '#0D9488', fg: '#FFFFFF', border: '#0F766E', dot: '#0D9488' },
+      { id: 'blanca',    name: 'Blanca',    category: 'Matrimonial', capacity: 2, bg: '#F1F5F9', fg: '#0F172A', border: '#64748B', dot: '#F8FAFC' },
+      { id: 'vinotinto', name: 'Vinotinto', category: 'Matrimonial', capacity: 2, bg: '#7F1D1D', fg: '#FFFFFF', border: '#450A0A', dot: '#881337' },
+      // Triples (2)
+      { id: 'amarilla',  name: 'Amarilla',  category: 'Triple',      capacity: 3, bg: '#FACC15', fg: '#1C1917', border: '#CA8A04', dot: '#EAB308' },
+      { id: 'naranja',   name: 'Naranja',   category: 'Triple',      capacity: 3, bg: '#EA580C', fg: '#FFFFFF', border: '#C2410C', dot: '#EA580C' },
+      // Cuádruple (1)
+      { id: 'roja',      name: 'Roja',      category: 'Cuádruple',   capacity: 4, bg: '#DC2626', fg: '#FFFFFF', border: '#991B1B', dot: '#DC2626' },
+    ];
+
+    const ROOM_MAP = Object.fromEntries(ROOMS.map(r => [r.id, r]));
+    const CATEGORIES = ['Matrimonial', 'Triple', 'Cuádruple'];
+    const CATEGORY_TITLES = {
+      'Matrimonial': 'Habitaciones Matrimoniales (7)',
+      'Triple': 'Habitaciones Triples (2)',
+      'Cuádruple': 'Habitación Cuádruple (1)'
+    };
+
+    const WEEKDAYS_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const WEEKDAYS_FULL  = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    const MONTHS_SHORT   = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const MONTHS_FULL    = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+    const STORAGE_KEY = 'posada_exotica_choroni_v1';
+
+    // =========================================================================
+    // UTILIDADES DE FECHAS (SIEMPRE EN HORA LOCAL PARA EVITAR DESFASE UTC)
+    // =========================================================================
+    function toYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseYMD(str) {
+      if (!str || typeof str !== 'string') return null;
+      const parts = str.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function addDays(ymd, days) {
+      const d = parseYMD(ymd);
+      d.setDate(d.getDate() + days);
+      return toYMD(d);
+    }
+
+    function diffNights(checkIn, checkOut) {
+      const a = parseYMD(checkIn);
+      const b = parseYMD(checkOut);
+      if (!a || !b) return 0;
+      const ms = (new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate()));
+      return Math.round(ms / 86400000);
+    }
+
+    function formatShortDateWithDay(ymd) {
+      const d = parseYMD(ymd);
+      if (!d) return '—';
+      return `${WEEKDAYS_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function formatFullDateWithDay(ymd) {
+      const d = parseYMD(ymd);
+      if (!d) return '';
+      return `${WEEKDAYS_FULL[d.getDay()]}, ${d.getDate()} de ${MONTHS_FULL[d.getMonth()]} de ${d.getFullYear()}`;
+    }
+
+    function todayYMD() {
+      return toYMD(new Date());
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function fmtMoney(val) {
+      const n = Number(val) || 0;
+      const cur = state.settings.currency || '$';
+      const formatted = n.toLocaleString('es-VE', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+      return cur === 'Bs.' ? `Bs. ${formatted}` : `${cur}${formatted}`;
+    }
+
+    function uid() {
+      return 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    // =========================================================================
+    // DATOS DE DEMOSTRACIÓN REALISTAS PARA CHORONÍ
+    // =========================================================================
+    function buildDemoReservations() {
+      const t = todayYMD();
+      return [
+        {
+          id: 'demo_1',
+          roomId: 'azul',
+          guestName: 'Carlos Eduardo Méndez',
+          cedula: 'V-19.284.510',
+          phone: '0414-3124567',
+          origin: 'Caracas',
+          transport: 'Carro',
+          checkIn: addDays(t, 0),
+          checkOut: addDays(t, 3),
+          ratePerNight: 65,
+          total: 195,
+          deposit: 100,
+          pending: 95,
+          status: 'Check-in',
+          notes: 'Llegan tipo 3:00 pm. Solicitan estacionamiento.',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'demo_2',
+          roomId: 'turquesa',
+          guestName: 'Andreína Sofía Paredes',
+          cedula: 'V-24.112.908',
+          phone: '0412-8891234',
+          origin: 'Maracay',
+          transport: 'Bus',
+          checkIn: addDays(t, 1),
+          checkOut: addDays(t, 4),
+          ratePerNight: 65,
+          total: 195,
+          deposit: 195,
+          pending: 0,
+          status: 'Confirmada',
+          notes: 'Aniversario. Pagó completo por pago móvil.',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'demo_3',
+          roomId: 'blanca',
+          guestName: 'Luis Alejandro Torres',
+          cedula: 'V-15.670.233',
+          phone: '0424-5550192',
+          origin: 'Valencia',
+          transport: 'Moto',
+          checkIn: addDays(t, 3),
+          checkOut: addDays(t, 6),
+          ratePerNight: 65,
+          total: 195,
+          deposit: 65,
+          pending: 130,
+          status: 'Confirmada',
+          notes: 'Viajan en moto de alta cilindrada, piden espacio techado.',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'demo_4',
+          roomId: 'amarilla',
+          guestName: 'Familia Rojas Castillo',
+          cedula: 'V-14.092.441',
+          phone: '0416-7783210',
+          origin: 'Barquisimeto',
+          transport: 'Carro',
+          checkIn: addDays(t, -1),
+          checkOut: addDays(t, 2),
+          ratePerNight: 90,
+          total: 270,
+          deposit: 150,
+          pending: 120,
+          status: 'Check-in',
+          notes: '2 adultos y 1 niña de 8 años.',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'demo_5',
+          roomId: 'roja',
+          guestName: 'Javier Enrique Salazar',
+          cedula: 'V-16.843.205',
+          phone: '0414-9904411',
+          origin: 'Caracas',
+          transport: 'Taxi',
+          checkIn: addDays(t, 2),
+          checkOut: addDays(t, 6),
+          ratePerNight: 115,
+          total: 460,
+          deposit: 230,
+          pending: 230,
+          status: 'Confirmada',
+          notes: 'Grupo de 4 amigos. Llegan en taxi desde el terminal de Maracay.',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'demo_6',
+          roomId: 'vinotinto',
+          guestName: 'Valentina Gómez',
+          cedula: 'V-26.401.772',
+          phone: '0424-1120987',
+          origin: 'Los Teques',
+          transport: 'Carro',
+          checkIn: addDays(t, 5),
+          checkOut: addDays(t, 8),
+          ratePerNight: 65,
+          total: 195,
+          deposit: 0,
+          pending: 195,
+          status: 'Pendiente',
+          notes: 'Pendiente por confirmar transferencia antes del viernes.',
+          createdAt: new Date().toISOString()
+        }
+      ];
+    }
+
+    // =========================================================================
+    // ESTADO Y PERSISTENCIA
+    // =========================================================================
+    const DEFAULT_STATE = {
+      settings: {
+        currency: '$',
+        rates: { Matrimonial: 65, Triple: 90, 'Cuádruple': 115 }
+      },
+      reservations: [],
+      isDemo: false,
+      demoBannerDismissed: false
+    };
+
+    let state = loadState();
+    let activeTab = 'agenda';
+    let calStart = addDays(todayYMD(), -1);
+    let calSpan = 14;
+    let selectedRoomId = '';
+    let roomsCheckDate = todayYMD();
+    let editingId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_STATE,
+            ...parsed,
+            settings: {
+              ...DEFAULT_STATE.settings,
+              ...(parsed.settings || {}),
+              rates: { ...DEFAULT_STATE.settings.rates, ...((parsed.settings && parsed.settings.rates) || {}) }
+            },
+            reservations: Array.isArray(parsed.reservations) ? parsed.reservations : []
+          };
+        }
+      } catch (e) {
+        console.warn('Error cargando localStorage:', e);
+      }
+      // Primera vez: cargar datos de demostración
+      const initial = {
+        ...DEFAULT_STATE,
+        reservations: buildDemoReservations(),
+        isDemo: true,
+        demoBannerDismissed: false
+      };
+      saveState(initial);
+      return initial;
+    }
+
+    function saveState(next = state) {
+      state = next;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // DETECCIÓN DE CONFLICTOS Y DISPONIBILIDAD
+    // =========================================================================
+    function rangesOverlap(startA, endA, startB, endB) {
+      return startA < endB && startB < endA;
+    }
+
+    function findConflicts(roomId, checkIn, checkOut, ignoreId = null) {
+      if (!roomId || !checkIn || !checkOut || checkOut <= checkIn) return [];
+      return state.reservations.filter(r =>
+        r.id !== ignoreId &&
+        r.status !== 'Cancelada' &&
+        r.roomId === roomId &&
+        rangesOverlap(checkIn, checkOut, r.checkIn, r.checkOut)
+      );
+    }
+
+    function getAvailableRooms(checkIn, checkOut, ignoreId = null) {
+      if (!checkIn || !checkOut || checkOut <= checkIn) return ROOMS;
+      return ROOMS.filter(room => findConflicts(room.id, checkIn, checkOut, ignoreId).length === 0);
+    }
+
+    // =========================================================================
+    // TOAST Y MODALES
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Cerrar modales al hacer clic fuera
+    ['modal-detail', 'modal-settings'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) closeModal(id);
+      });
+    });
+
+    // =========================================================================
+    // NAVEGACIÓN POR PESTAÑAS
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      const views = ['agenda', 'reservas', 'habitaciones', 'formulario'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = isActive
+          ? 'tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]';
+      });
+      if (tab === 'agenda') renderCalendar();
+      if (tab === 'reservas') renderReservasList();
+      if (tab === 'habitaciones') renderRoomsView();
+      if (tab === 'formulario') {
+        renderRoomPicker();
+        updateFormDerived();
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // RENDERIZADO GLOBAL Y KPIs
+    // =========================================================================
+    function renderAll() {
+      renderDemoBanner();
+      renderKPIs();
+      const activeCount = state.reservations.filter(r => r.status !== 'Cancelada').length;
+      document.getElementById('tab-count-reservas').textContent = activeCount;
+      if (activeTab === 'agenda') renderCalendar();
+      if (activeTab === 'reservas') renderReservasList();
+      if (activeTab === 'habitaciones') renderRoomsView();
+      if (activeTab === 'formulario') {
+        renderRoomPicker();
+        updateFormDerived();
+      }
+      document.querySelectorAll('.currency-symbol').forEach(el => {
+        el.textContent = state.settings.currency || '$';
+      });
+    }
+
+    function renderDemoBanner() {
+      const banner = document.getElementById('demo-banner');
+      banner.classList.toggle('hidden', !(state.isDemo && !state.demoBannerDismissed));
+    }
+
+    function renderKPIs() {
+      const t = todayYMD();
+      const active = state.reservations.filter(r => r.status !== 'Cancelada');
+      const occupiedTodayRooms = new Set(
+        active.filter(r => r.checkIn <= t && t < r.checkOut).map(r => r.roomId)
+      );
+      const occupiedCount = occupiedTodayRooms.size;
+      const freeCount = ROOMS.length - occupiedCount;
+      const upcomingCheckIns = active.filter(r => r.checkIn >= t && r.checkIn <= addDays(t, 7)).length;
+      const totalPending = active.reduce((acc, r) => acc + Math.max(0, Number(r.pending) || 0), 0);
+      const totalCollected = active.reduce((acc, r) => acc + (Number(r.deposit) || 0), 0);
+
+      const cards = [
+        {
+          label: 'Ocupadas hoy',
+          value: `${occupiedCount} / 10`,
+          sub: `${WEEKDAYS_SHORT[parseYMD(t).getDay()]} ${parseYMD(t).getDate()} ${MONTHS_SHORT[parseYMD(t).getMonth()]}`,
+          dot: 'var(--chart-1)'
+        },
+        {
+          label: 'Disponibles hoy',
+          value: `${freeCount}`,
+          sub: freeCount === 1 ? 'habitación libre' : 'habitaciones libres',
+          dot: 'var(--success)'
+        },
+        {
+          label: 'Entradas (próx. 7 días)',
+          value: `${upcomingCheckIns}`,
+          sub: upcomingCheckIns === 1 ? 'reserva próxima' : 'reservas próximas',
+          dot: 'var(--chart-2)'
+        },
+        {
+          label: 'Pendiente por cobrar',
+          value: fmtMoney(totalPending),
+          sub: `Abonado: ${fmtMoney(totalCollected)}`,
+          dot: totalPending > 0 ? 'var(--warning)' : 'var(--success)'
+        }
+      ];
+
+      document.getElementById('kpi-strip').innerHTML = cards.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-3.5 min-w-0">
+          <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background: ${c.dot};"></span>
+            <span class="truncate">${escapeHtml(c.label)}</span>
+          </div>
+          <div class="text-lg sm:text-xl font-bold text-[var(--foreground)] tabular-nums mt-1">${escapeHtml(c.value)}</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5 capitalize">${escapeHtml(c.sub)}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // VISTA 1: CALENDARIO / TIMELINE POR HABITACIÓN
+    // =========================================================================
+    function renderCalendar() {
+      const days = [];
+      for (let i = 0; i < calSpan; i++) {
+        days.push(addDays(calStart, i));
+      }
+      const rangeEndExclusive = addDays(calStart, calSpan);
+      const t = todayYMD();
+
+      // Título del rango
+      const firstD = parseYMD(days[0]);
+      const lastD = parseYMD(days[days.length - 1]);
+      const titleText = firstD.getMonth() === lastD.getMonth()
+        ? `${MONTHS_FULL[firstD.getMonth()]} ${firstD.getFullYear()}`
+        : `${MONTHS_SHORT[firstD.getMonth()]} – ${MONTHS_SHORT[lastD.getMonth()]} ${lastD.getFullYear()}`;
+      document.getElementById('cal-title').textContent = titleText;
+      document.getElementById('cal-jump').value = calStart;
+
+      // Botones de rango
+      document.querySelectorAll('.span-btn').forEach(btn => {
+        const active = Number(btn.dataset.span) === calSpan;
+        btn.className = active
+          ? 'span-btn px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'span-btn px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      });
+
+      const dayColWidth = calSpan <= 7 ? 112 : calSpan <= 14 ? 76 : 48;
+      const roomColWidth = 148;
+      const minTotalWidth = roomColWidth + days.length * dayColWidth;
+      const gridCols = `${roomColWidth}px repeat(${days.length}, minmax(${dayColWidth}px, 1fr))`;
+
+      const activeReservations = state.reservations.filter(r =>
+        r.status !== 'Cancelada' &&
+        r.checkIn < rangeEndExclusive &&
+        r.checkOut > calStart
+      );
+
+      let html = `<div style="min-width: ${minTotalWidth}px;">`;
+
+      // Cabecera de días con día de la semana
+      html += `<div class="grid border-b border-[var(--border)] bg-[var(--background)]" style="grid-template-columns: ${gridCols};">`;
+      html += `<div class="sticky left-0 z-20 bg-[var(--background)] sticky-col-shadow px-3 py-2 text-xs font-bold text-[var(--muted-foreground)] flex items-center border-r border-[var(--border)]">Habitación</div>`;
+      days.forEach(ymd => {
+        const d = parseYMD(ymd);
+        const dow = d.getDay();
+        const isToday = ymd === t;
+        const isWeekend = dow === 0 || dow === 5 || dow === 6; // Vie-Sáb-Dom temporada playa
+        html += `
+          <div class="px-1 py-2 text-center border-r border-[var(--border)] last:border-r-0 ${isToday ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : isWeekend ? 'bg-[var(--secondary)]/60 text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">
+            <div class="text-xs font-medium leading-tight">${WEEKDAYS_SHORT[dow]}</div>
+            <div class="text-xs font-bold tabular-nums mt-0.5 leading-tight">${d.getDate()}</div>
+          </div>`;
+      });
+      html += `</div>`;
+
+      // Filas agrupadas por categoría
+      CATEGORIES.forEach(cat => {
+        html += `
+          <div class="grid border-b border-[var(--border)] bg-[var(--secondary)]/50" style="grid-template-columns: 1fr;">
+            <div class="sticky left-0 z-10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+              ${escapeHtml(CATEGORY_TITLES[cat])}
+            </div>
+          </div>`;
+
+        ROOMS.filter(r => r.category === cat).forEach(room => {
+          const roomRes = activeReservations.filter(r => r.roomId === room.id);
+
+          html += `<div class="grid relative border-b border-[var(--border)] last:border-b-0 bg-[var(--card)]" style="grid-template-columns: ${gridCols}; min-height: 46px;">`;
+
+          // Columna fija de habitación
+          html += `
+            <div class="sticky left-0 z-20 bg-[var(--card)] sticky-col-shadow px-3 py-2 flex items-center gap-2 border-r border-[var(--border)]">
+              <span class="inline-block w-3.5 h-3.5 rounded-full shrink-0 border" style="background:${room.dot}; border-color:${room.border};"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-[var(--foreground)] truncate">${escapeHtml(room.name)}</div>
+              </div>
+            </div>`;
+
+          // Celdas clickeables por día
+          days.forEach(ymd => {
+            const d = parseYMD(ymd);
+            const isToday = ymd === t;
+            const isWeekend = d.getDay() === 0 || d.getDay() === 5 || d.getDay() === 6;
+            html += `
+              <button type="button" data-empty-room="${room.id}" data-empty-date="${ymd}"
+                title="Nueva reserva · Habitación ${escapeHtml(room.name)} · ${escapeHtml(formatShortDateWithDay(ymd))}"
+                class="h-[46px] border-r border-[var(--border)] last:border-r-0 cursor-pointer transition hover:bg-[var(--primary)]/10 ${isToday ? 'bg-[var(--primary)]/5' : isWeekend ? 'bg-[var(--secondary)]/30' : ''}">
+              </button>`;
+          });
+
+          // Barras de reserva posicionadas sobre las celdas
+          roomRes.forEach(res => {
+            const startIdx = Math.max(0, diffNights(calStart, res.checkIn));
+            const endIdx = Math.min(days.length, diffNights(calStart, res.checkOut));
+            const spanCols = endIdx - startIdx;
+            if (spanCols <= 0) return;
+
+            const nights = diffNights(res.checkIn, res.checkOut);
+            const hasPending = (Number(res.pending) || 0) > 0;
+            const leftPct = (startIdx / days.length) * 100;
+            const widthPct = (spanCols / days.length) * 100;
+            const clippedLeft = res.checkIn < calStart;
+            const clippedRight = res.checkOut > rangeEndExclusive;
+
+            html += `
+              <div class="pointer-events-none absolute inset-y-0" style="left: ${roomColWidth}px; right: 0;">
+                <button type="button" data-res-id="${res.id}"
+                  title="${escapeHtml(res.guestName)} · ${escapeHtml(formatShortDateWithDay(res.checkIn))} → ${escapeHtml(formatShortDateWithDay(res.checkOut))} (${nights} ${nights === 1 ? 'noche' : 'noches'})"
+                  class="pointer-events-auto res-bar absolute top-1.5 bottom-1.5 flex items-center gap-1.5 px-2 text-left text-xs font-semibold cursor-pointer overflow-hidden shadow-sm border ${clippedLeft ? 'rounded-l-none' : 'rounded-l-lg'} ${clippedRight ? 'rounded-r-none' : 'rounded-r-lg'}"
+                  style="left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); background: ${room.bg}; color: ${room.fg}; border-color: ${room.border};">
+                  <span class="inline-block w-2 h-2 rounded-full shrink-0 border border-black/20" style="background: ${hasPending ? '#FACC15' : '#4ADE80'};"></span>
+                  <span class="truncate">${escapeHtml(res.guestName)}</span>
+                  ${calSpan <= 14 || spanCols >= 2 ? `<span class="ml-auto shrink-0 opacity-85 text-xs tabular-nums">${nights}n</span>` : ''}
+                </button>
+              </div>`;
+          });
+
+          html += `</div>`;
+        });
+      });
+
+      html += `</div>`;
+      const container = document.getElementById('calendar-grid');
+      container.innerHTML = html;
+
+      // Eventos en celdas vacías y barras
+      container.querySelectorAll('[data-empty-room]').forEach(el => {
+        el.addEventListener('click', () => {
+          openNewBookingForm(el.dataset.emptyRoom, el.dataset.emptyDate);
+        });
+      });
+      container.querySelectorAll('[data-res-id]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDetailModal(el.dataset.resId);
+        });
+      });
+    }
+
+    document.getElementById('cal-prev').addEventListener('click', () => {
+      calStart = addDays(calStart, -calSpan);
+      renderCalendar();
+    });
+    document.getElementById('cal-next').addEventListener('click', () => {
+      calStart = addDays(calStart, calSpan);
+      renderCalendar();
+    });
+    document.getElementById('cal-today').addEventListener('click', () => {
+      calStart = addDays(todayYMD(), -1);
+      renderCalendar();
+    });
+    document.getElementById('cal-jump').addEventListener('change', (e) => {
+      if (e.target.value) {
+        calStart = e.target.value;
+        renderCalendar();
+      }
+    });
+    document.querySelectorAll('.span-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        calSpan = Number(btn.dataset.span);
+        renderCalendar();
+      });
+    });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    // =========================================================================
+    // VISTA 2: REGISTRO / LISTA ORDENADA
+    // =========================================================================
+    function getFilteredReservations() {
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const cat = document.getElementById('filter-category').value;
+      const pay = document.getElementById('filter-payment').value;
+      const tr = document.getElementById('filter-transport').value;
+      const sort = document.getElementById('filter-sort').value;
+
+      let list = state.reservations.filter(r => {
+        const room = ROOM_MAP[r.roomId];
+        if (!room) return false;
+        if (cat !== 'todas' && room.category !== cat) return false;
+        if (tr !== 'todos' && r.transport !== tr) return false;
+        const pending = Number(r.pending) || 0;
+        if (pay === 'pendiente' && (pending <= 0 || r.status === 'Cancelada')) return false;
+        if (pay === 'pagada' && pending > 0) return false;
+        if (q) {
+          const hay = [
+            r.guestName, r.cedula, r.origin, r.phone, r.notes, r.transport,
+            room.name, room.category, formatShortDateWithDay(r.checkIn), formatShortDateWithDay(r.checkOut)
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'checkInAsc') return a.checkIn.localeCompare(b.checkIn);
+        if (sort === 'checkInDesc') return b.checkIn.localeCompare(a.checkIn);
+        if (sort === 'pendingDesc') return (Number(b.pending) || 0) - (Number(a.pending) || 0);
+        if (sort === 'room') {
+          const ia = ROOMS.findIndex(x => x.id === a.roomId);
+          const ib = ROOMS.findIndex(x => x.id === b.roomId);
+          return ia - ib || a.checkIn.localeCompare(b.checkIn);
+        }
+        if (sort === 'newest') return (b.createdAt || '').localeCompare(a.createdAt || '');
+        return 0;
+      });
+
+      return list;
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Confirmada': { bg: 'var(--success)', label: 'Confirmada' },
+        'Check-in':   { bg: 'var(--primary)', label: 'Check-in' },
+        'Check-out':  { bg: 'var(--muted-foreground)', label: 'Check-out' },
+        'Pendiente':  { bg: 'var(--warning)', label: 'Pendiente' },
+        'Cancelada':  { bg: 'var(--error)', label: 'Cancelada' }
+      };
+      const cfg = map[status] || map['Confirmada'];
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] whitespace-nowrap">
+        <span class="inline-block w-1.5 h-1.5 rounded-full" style="background: ${cfg.bg};"></span>
+        ${escapeHtml(cfg.label)}
+      </span>`;
+    }
+
+    function roomBadge(room) {
+      return `<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold border whitespace-nowrap"
+        style="background:${room.bg}; color:${room.fg}; border-color:${room.border};">
+        ${escapeHtml(room.name)}
+      </span>`;
+    }
+
+    function renderReservasList() {
+      const list = getFilteredReservations();
+      const tbody = document.getElementById('reservas-tbody');
+      const cards = document.getElementById('reservas-cards');
+      const empty = document.getElementById('reservas-empty');
+      const summary = document.getElementById('filtered-summary');
+
+      const totalDep = list.filter(r => r.status !== 'Cancelada').reduce((a, r) => a + (Number(r.deposit) || 0), 0);
+      const totalPen = list.filter(r => r.status !== 'Cancelada').reduce((a, r) => a + Math.max(0, Number(r.pending) || 0), 0);
+      summary.innerHTML = `
+        <span>Mostrando <strong class="text-[var(--foreground)]">${list.length}</strong> ${list.length === 1 ? 'reservación' : 'reservaciones'}</span>
+        <div class="flex flex-wrap gap-3 tabular-nums">
+          <span>Reservado: <strong class="text-[var(--foreground)]">${fmtMoney(totalDep)}</strong></span>
+          <span>Pendiente: <strong style="color: ${totalPen > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(totalPen)}</strong></span>
+        </div>`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        cards.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = list.map(r => {
+        const room = ROOM_MAP[r.roomId];
+        const nights = diffNights(r.checkIn, r.checkOut);
+        const pending = Number(r.pending) || 0;
+        const cancelled = r.status === 'Cancelada';
+        return `
+          <tr class="hover:bg-[var(--secondary)]/40 transition ${cancelled ? 'opacity-55' : ''}">
+            <td class="py-2.5 px-3 align-top">
+              ${roomBadge(room)}
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${escapeHtml(room.category)}</div>
+            </td>
+            <td class="py-2.5 px-3 align-top">
+              <div class="font-semibold text-[var(--foreground)]">${escapeHtml(r.guestName)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${escapeHtml(r.cedula)}</div>
+            </td>
+            <td class="py-2.5 px-3 align-top">
+              <div class="text-[var(--foreground)]">${escapeHtml(r.origin)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(r.transport)}</div>
+            </td>
+            <td class="py-2.5 px-3 align-top whitespace-nowrap">
+              <div class="font-medium text-[var(--foreground)] capitalize">${escapeHtml(formatShortDateWithDay(r.checkIn))}</div>
+            </td>
+            <td class="py-2.5 px-3 align-top whitespace-nowrap">
+              <div class="font-medium text-[var(--foreground)] capitalize">${escapeHtml(formatShortDateWithDay(r.checkOut))}</div>
+            </td>
+            <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold">${nights}</td>
+            <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold text-[var(--foreground)]">${fmtMoney(r.deposit)}</td>
+            <td class="py-2.5 px-3 align-top text-right tabular-nums font-bold" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</td>
+            <td class="py-2.5 px-3 align-top">${statusBadge(r.status)}</td>
+            <td class="py-2.5 px-3 align-top text-right whitespace-nowrap no-print">
+              <button type="button" onclick="openDetailModal('${r.id}')" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer">Ver</button>
+              <button type="button" onclick="editReservation('${r.id}')" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer ml-1">Editar</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      cards.innerHTML = list.map(r => {
+        const room = ROOM_MAP[r.roomId];
+        const nights = diffNights(r.checkIn, r.checkOut);
+        const pending = Number(r.pending) || 0;
+        const cancelled = r.status === 'Cancelada';
+        return `
+          <article class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2.5 ${cancelled ? 'opacity-60' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${roomBadge(room)}
+                  ${statusBadge(r.status)}
+                </div>
+                <h3 class="text-sm font-bold text-[var(--foreground)] mt-1.5">${escapeHtml(r.guestName)}</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(r.cedula)} · ${escapeHtml(r.origin)} · ${escapeHtml(r.transport)}</p>
+              </div>
+              <span class="text-xs font-bold tabular-nums px-2 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] shrink-0">${nights} ${nights === 1 ? 'noche' : 'noches'}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[var(--border)]">
+              <div>
+                <div class="text-[var(--muted-foreground)]">Entrada</div>
+                <div class="font-semibold text-[var(--foreground)] capitalize">${escapeHtml(formatShortDateWithDay(r.checkIn))}</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">Salida</div>
+                <div class="font-semibold text-[var(--foreground)] capitalize">${escapeHtml(formatShortDateWithDay(r.checkOut))}</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">Reservó</div>
+                <div class="font-semibold tabular-nums text-[var(--foreground)]">${fmtMoney(r.deposit)}</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">Pendiente</div>
+                <div class="font-bold tabular-nums" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</div>
+              </div>
+            </div>
+            ${r.notes ? `<p class="text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-lg px-2.5 py-1.5 border border-[var(--border)]">${escapeHtml(r.notes)}</p>` : ''}
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" onclick="openDetailModal('${r.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold cursor-pointer">Detalles / Pagos</button>
+              <button type="button" onclick="editReservation('${r.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold cursor-pointer">Editar</button>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    ['filter-search', 'filter-category', 'filter-payment', 'filter-transport', 'filter-sort'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderReservasList);
+      document.getElementById(id).addEventListener('change', renderReservasList);
+    });
+
+    // =========================================================================
+    // VISTA 3: HABITACIONES (10) + TARIFAS
+    // =========================================================================
+    function renderRoomsView() {
+      document.getElementById('rooms-check-date').value = roomsCheckDate;
+      const d = parseYMD(roomsCheckDate);
+      document.getElementById('rooms-check-weekday').textContent = d ? WEEKDAYS_FULL[d.getDay()] : '';
+
+      const container = document.getElementById('rooms-grid-container');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const rooms = ROOMS.filter(r => r.category === cat);
+        const rate = state.settings.rates[cat] || 0;
+        return `
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">${escapeHtml(CATEGORY_TITLES[cat])}</h3>
+              <span class="text-xs text-[var(--muted-foreground)]">Tarifa base: <strong class="text-[var(--foreground)] tabular-nums">${fmtMoney(rate)}/noche</strong></span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              ${rooms.map(room => {
+                const activeRes = state.reservations.filter(r => r.status !== 'Cancelada' && r.roomId === room.id);
+                const staying = activeRes.find(r => r.checkIn <= roomsCheckDate && roomsCheckDate < r.checkOut);
+                const checkingOut = activeRes.find(r => r.checkOut === roomsCheckDate);
+                const checkingIn = activeRes.find(r => r.checkIn === roomsCheckDate);
+
+                let statusLabel = 'Disponible';
+                let statusColor = 'var(--success)';
+                let bodyHtml = `<p class="text-xs text-[var(--muted-foreground)]">Sin huéspedes para esta fecha.</p>`;
+                if (staying) {
+                  statusLabel = checkingIn ? 'Entrada hoy' : 'Ocupada';
+                  statusColor = checkingIn ? 'var(--primary)' : 'var(--warning)';
+                  bodyHtml = `
+                    <div class="text-xs space-y-0.5">
+                      <div class="font-bold text-[var(--foreground)] truncate">${escapeHtml(staying.guestName)}</div>
+                      <div class="text-[var(--muted-foreground)] capitalize">Sale: ${escapeHtml(formatShortDateWithDay(staying.checkOut))}</div>
+                      <div class="tabular-nums font-semibold" style="color: ${staying.pending > 0 ? 'var(--warning)' : 'var(--success)'};">
+                        ${staying.pending > 0 ? 'Pendiente: ' + fmtMoney(staying.pending) : 'Pagada completa'}
+                      </div>
+                    </div>`;
+                } else if (checkingOut) {
+                  statusLabel = 'Salida hoy · Libre';
+                  statusColor = 'var(--success)';
+                  bodyHtml = `<p class="text-xs text-[var(--muted-foreground)]">Sale <strong class="text-[var(--foreground)]">${escapeHtml(checkingOut.guestName)}</strong>. Disponible para nueva entrada.</p>`;
+                }
+
+                return `
+                  <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex flex-col justify-between gap-3">
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="w-6 h-6 rounded-lg border shrink-0" style="background:${room.bg}; border-color:${room.border};"></span>
+                          <div class="min-w-0">
+                            <div class="text-sm font-bold text-[var(--foreground)] truncate">${escapeHtml(room.name)}</div>
+                            <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(room.category)} · ${room.capacity} pers.</div>
+                          </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--background)] shrink-0">
+                          <span class="w-1.5 h-1.5 rounded-full" style="background:${statusColor};"></span>
+                          ${escapeHtml(statusLabel)}
+                        </span>
+                      </div>
+                      <div class="pt-2 border-t border-[var(--border)] min-h-[54px]">
+                        ${bodyHtml}
+                      </div>
+                    </div>
+                    <div class="flex gap-2">
+                      ${staying
+                        ? `<button type="button" onclick="openDetailModal('${staying.id}')" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer">Ver reserva</button>`
+                        : `<button type="button" onclick="openNewBookingForm('${room.id}', '${roomsCheckDate}')" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Reservar desde aquí</button>`
+                      }
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('setting-currency').value = state.settings.currency || '$';
+      CATEGORIES.forEach(cat => {
+        document.getElementById(`rate-${cat}`).value = state.settings.rates[cat] ?? 0;
+      });
+    }
+
+    document.getElementById('rooms-check-date').addEventListener('change', (e) => {
+      if (e.target.value) {
+        roomsCheckDate = e.target.value;
+        renderRoomsView();
+      }
+    });
+
+    document.getElementById('btn-save-rates').addEventListener('click', () => {
+      const currency = document.getElementById('setting-currency').value;
+      const rates = {
+        Matrimonial: Math.max(0, Number(document.getElementById('rate-Matrimonial').value) || 0),
+        Triple: Math.max(0, Number(document.getElementById('rate-Triple').value) || 0),
+        'Cuádruple': Math.max(0, Number(document.getElementById('rate-Cuádruple').value) || 0)
+      };
+      saveState({ ...state, settings: { currency, rates } });
+      renderAll();
+      showToast('Tarifas y moneda actualizadas');
+    });
+
+    // =========================================================================
+    // VISTA 4: FORMULARIO DE RESERVA
+    // =========================================================================
+    function renderRoomPicker() {
+      const checkIn = document.getElementById('field-checkIn').value;
+      const checkOut = document.getElementById('field-checkOut').value;
+      const picker = document.getElementById('room-picker');
+      const selectEl = document.getElementById('field-room');
+
+      // Sincronizar lista desplegable "Habitación asignada"
+      if (selectEl) {
+        let optHtml = `<option value="">— Selecciona la habitación a asignar —</option>`;
+        CATEGORIES.forEach(cat => {
+          optHtml += `<optgroup label="${escapeHtml(CATEGORY_TITLES[cat])}">`;
+          ROOMS.filter(r => r.category === cat).forEach(room => {
+            const busy = findConflicts(room.id, checkIn, checkOut, editingId).length > 0;
+            const statusText = (checkIn && checkOut && checkOut > checkIn)
+              ? (busy ? ' · Ocupada en esas fechas' : ' · Disponible')
+              : '';
+            optHtml += `<option value="${room.id}" ${selectedRoomId === room.id ? 'selected' : ''}>${escapeHtml(room.name)} (${escapeHtml(room.category)} · ${room.capacity} pers.)${statusText}</option>`;
+          });
+          optHtml += `</optgroup>`;
+        });
+        selectEl.innerHTML = optHtml;
+        selectEl.value = selectedRoomId || '';
+      }
+
+      picker.innerHTML = CATEGORIES.map(cat => {
+        const rooms = ROOMS.filter(r => r.category === cat);
+        return `
+          <div class="space-y-1.5">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">${escapeHtml(CATEGORY_TITLES[cat])}</div>
+            <div class="flex flex-wrap gap-2">
+              ${rooms.map(room => {
+                const selected = selectedRoomId === room.id;
+                const conflicts = findConflicts(room.id, checkIn, checkOut, editingId);
+                const busy = conflicts.length > 0;
+                return `
+                  <button type="button" data-pick-room="${room.id}"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border-2 transition cursor-pointer ${busy ? 'opacity-65' : ''}"
+                    style="${selected
+                      ? `background:${room.bg}; color:${room.fg}; border-color:var(--foreground);`
+                      : `background:var(--background); color:var(--foreground); border-color:var(--border);`}">
+                    <span class="w-3 h-3 rounded-full border shrink-0" style="background:${room.dot}; border-color:${selected ? 'rgba(0,0,0,0.35)' : room.border};"></span>
+                    <span>${escapeHtml(room.name)}</span>
+                    ${busy ? `<span class="text-xs" title="Ocupada en esas fechas">⚠</span>` : ''}
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      picker.querySelectorAll('[data-pick-room]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedRoomId = btn.dataset.pickRoom;
+          const autoCalc = document.getElementById('field-autoCalc').checked;
+          if (autoCalc && ROOM_MAP[selectedRoomId]) {
+            document.getElementById('field-rate').value = state.settings.rates[ROOM_MAP[selectedRoomId].category] ?? 0;
+          }
+          renderRoomPicker();
+          updateFormDerived();
+        });
+      });
+
+      const curRoom = ROOM_MAP[selectedRoomId];
+      document.getElementById('selected-room-label').textContent = curRoom
+        ? `Asignada: ${curRoom.name} (${curRoom.category})`
+        : 'Sin asignar todavía';
+    }
+
+    function updateTransportStyles() {
+      document.querySelectorAll('.transport-option').forEach(label => {
+        const input = label.querySelector('input');
+        const box = label.querySelector('div');
+        if (input.checked) {
+          box.className = 'flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
+        } else {
+          box.className = 'flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]';
+        }
+      });
+    }
+
+    function updateFormDerived(source = '') {
+      const checkIn = document.getElementById('field-checkIn').value;
+      const checkOut = document.getElementById('field-checkOut').value;
+      const nights = diffNights(checkIn, checkOut);
+
+      document.getElementById('preview-checkIn').textContent = checkIn ? formatFullDateWithDay(checkIn) : '';
+      document.getElementById('preview-checkOut').textContent = checkOut ? formatFullDateWithDay(checkOut) : '';
+
+      const nightsPill = document.getElementById('nights-pill');
+      if (checkIn && checkOut) {
+        nightsPill.classList.remove('hidden');
+        if (nights > 0) {
+          nightsPill.style.borderColor = 'var(--border)';
+          nightsPill.style.color = 'var(--foreground)';
+          nightsPill.innerHTML = `<strong>${nights} ${nights === 1 ? 'noche' : 'noches'}</strong> · De ${escapeHtml(WEEKDAYS_SHORT[parseYMD(checkIn).getDay()])} a ${escapeHtml(WEEKDAYS_SHORT[parseYMD(checkOut).getDay()])}`;
+        } else {
+          nightsPill.style.borderColor = 'var(--error)';
+          nightsPill.style.color = 'var(--error)';
+          nightsPill.textContent = 'La fecha de salida debe ser posterior a la fecha de entrada.';
+        }
+      } else {
+        nightsPill.classList.add('hidden');
+      }
+
+      // Alerta de conflicto en la habitación seleccionada
+      const conflictBox = document.getElementById('conflict-alert');
+      const conflicts = findConflicts(selectedRoomId, checkIn, checkOut, editingId);
+      if (conflicts.length > 0 && document.getElementById('field-status').value !== 'Cancelada') {
+        const altRooms = getAvailableRooms(checkIn, checkOut, editingId);
+        conflictBox.classList.remove('hidden');
+        conflictBox.style.borderColor = 'var(--error)';
+        conflictBox.style.background = 'var(--background)';
+        conflictBox.innerHTML = `
+          <div class="font-bold" style="color: var(--error);">
+            Conflicto de fecha en habitación ${escapeHtml(ROOM_MAP[selectedRoomId].name)}
+          </div>
+          <div class="text-[var(--foreground)]">
+            Ya está reservada por <strong>${escapeHtml(conflicts[0].guestName)}</strong>
+            (${escapeHtml(formatShortDateWithDay(conflicts[0].checkIn))} → ${escapeHtml(formatShortDateWithDay(conflicts[0].checkOut))}).
+          </div>
+          ${altRooms.length > 0 ? `
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[var(--muted-foreground)]">Disponibles:</span>
+              ${altRooms.slice(0, 6).map(ar => `
+                <button type="button" onclick="pickAlternativeRoom('${ar.id}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-semibold cursor-pointer">
+                  <span class="w-2 h-2 rounded-full" style="background:${ar.dot}; border:1px solid ${ar.border};"></span>
+                  ${escapeHtml(ar.name)}
+                </button>`).join('')}
+            </div>` : `<div style="color: var(--error);">No hay otras habitaciones libres en ese rango.</div>`}
+        `;
+      } else {
+        conflictBox.classList.add('hidden');
+      }
+
+      // Cálculo automático de precios
+      const autoCalc = document.getElementById('field-autoCalc').checked;
+      const rateEl = document.getElementById('field-rate');
+      const totalEl = document.getElementById('field-total');
+      const depositEl = document.getElementById('field-deposit');
+      const pendingEl = document.getElementById('field-pending');
+
+      if (autoCalc && nights > 0) {
+        if (source !== 'total' && source !== 'deposit' && source !== 'pending') {
+          const rate = Math.max(0, Number(rateEl.value) || 0);
+          totalEl.value = +(rate * nights).toFixed(2);
+        }
+        const total = Math.max(0, Number(totalEl.value) || 0);
+        const deposit = Math.max(0, Number(depositEl.value) || 0);
+        if (source !== 'pending') {
+          pendingEl.value = Math.max(0, +(total - deposit).toFixed(2));
+        }
+      }
+
+      updateTransportStyles();
+      renderLiveSummary();
+    }
+
+    function pickAlternativeRoom(roomId) {
+      selectedRoomId = roomId;
+      if (document.getElementById('field-autoCalc').checked) {
+        document.getElementById('field-rate').value = state.settings.rates[ROOM_MAP[roomId].category] ?? 0;
+      }
+      renderRoomPicker();
+      updateFormDerived();
+    }
+
+    function renderLiveSummary() {
+      const room = ROOM_MAP[selectedRoomId];
+      const name = document.getElementById('field-guestName').value.trim() || 'Sin nombre aún';
+      const cedula = document.getElementById('field-cedula').value.trim() || '—';
+      const origin = document.getElementById('field-origin').value.trim() || '—';
+      const transport = (document.querySelector('input[name="transport"]:checked') || {}).value || 'Carro';
+      const checkIn = document.getElementById('field-checkIn').value;
+      const checkOut = document.getElementById('field-checkOut').value;
+      const nights = Math.max(0, diffNights(checkIn, checkOut));
+      const total = Number(document.getElementById('field-total').value) || 0;
+      const deposit = Number(document.getElementById('field-deposit').value) || 0;
+      const pending = Number(document.getElementById('field-pending').value) || 0;
+      const notes = document.getElementById('field-notes').value.trim();
+
+      document.getElementById('live-summary').innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Habitación asignada</div>
+            ${room ? roomBadge(room) : `<span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-semibold border border-dashed border-[var(--border)] text-[var(--muted-foreground)]">Por seleccionar</span>`}
+          </div>
+          <span class="text-xs text-[var(--muted-foreground)]">${room ? escapeHtml(room.category) : ''}</span>
+        </div>
+        <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Responsable</span><span class="font-bold text-[var(--foreground)] text-right">${escapeHtml(name)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Cédula</span><span class="font-medium text-[var(--foreground)] tabular-nums">${escapeHtml(cedula)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Procedencia</span><span class="font-medium text-[var(--foreground)] text-right">${escapeHtml(origin)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Transporte</span><span class="font-semibold text-[var(--foreground)]">${escapeHtml(transport)}</span></div>
+        </div>
+        <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Entrada</span><span class="font-semibold text-[var(--foreground)] capitalize text-right">${checkIn ? escapeHtml(formatShortDateWithDay(checkIn)) : '—'}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Salida</span><span class="font-semibold text-[var(--foreground)] capitalize text-right">${checkOut ? escapeHtml(formatShortDateWithDay(checkOut)) : '—'}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Estadía</span><span class="font-bold text-[var(--foreground)] tabular-nums">${nights} ${nights === 1 ? 'noche' : 'noches'}</span></div>
+        </div>
+        <div class="space-y-1.5 pt-2 border-t border-[var(--border)] tabular-nums">
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Total estadía</span><span class="font-semibold text-[var(--foreground)]">${fmtMoney(total)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Reservó (abono)</span><span class="font-semibold" style="color: var(--success);">${fmtMoney(deposit)}</span></div>
+          <div class="flex justify-between gap-2 text-sm pt-1.5 border-t border-[var(--border)]">
+            <span class="font-bold text-[var(--foreground)]">Pendiente</span>
+            <span class="font-bold" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</span>
+          </div>
+        </div>
+        ${notes ? `<div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Obs.:</strong> ${escapeHtml(notes)}</div>` : ''}
+      `;
+    }
+
+    function openNewBookingForm(prefillRoom = null, prefillCheckIn = null) {
+      editingId = null;
+      document.getElementById('field-id').value = '';
+      document.getElementById('form-heading').textContent = 'Nueva reservación';
+      document.getElementById('tab-label-form').textContent = 'Ingresar reserva';
+      document.getElementById('btn-submit-form').textContent = 'Guardar reservación';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+
+      const inDate = prefillCheckIn || todayYMD();
+      const outDate = addDays(inDate, 2);
+      selectedRoomId = prefillRoom || '';
+      const room = ROOM_MAP[selectedRoomId];
+
+      document.getElementById('field-checkIn').value = inDate;
+      document.getElementById('field-checkOut').value = outDate;
+      document.getElementById('field-guestName').value = '';
+      document.getElementById('field-cedula').value = '';
+      document.getElementById('field-phone').value = '';
+      document.getElementById('field-origin').value = '';
+      document.querySelector('input[name="transport"][value="Carro"]').checked = true;
+      document.getElementById('field-autoCalc').checked = true;
+      document.getElementById('field-rate').value = room ? (state.settings.rates[room.category] ?? 0) : '';
+      document.getElementById('field-total').value = '';
+      document.getElementById('field-deposit').value = '';
+      document.getElementById('field-pending').value = '';
+      document.getElementById('field-notes').value = '';
+      document.getElementById('field-status').value = 'Confirmada';
+
+      switchTab('formulario');
+      renderRoomPicker();
+      updateFormDerived();
+    }
+
+    function editReservation(id) {
+      const r = state.reservations.find(x => x.id === id);
+      if (!r) return;
+      closeModal('modal-detail');
+      editingId = r.id;
+      selectedRoomId = r.roomId;
+
+      document.getElementById('field-id').value = r.id;
+      document.getElementById('form-heading').textContent = `Editar reserva · ${r.guestName}`;
+      document.getElementById('tab-label-form').textContent = 'Editando reserva';
+      document.getElementById('btn-submit-form').textContent = 'Actualizar reservación';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+      document.getElementById('field-checkIn').value = r.checkIn;
+      document.getElementById('field-checkOut').value = r.checkOut;
+      document.getElementById('field-guestName').value = r.guestName;
+      document.getElementById('field-cedula').value = r.cedula;
+      document.getElementById('field-phone').value = r.phone || '';
+      document.getElementById('field-origin').value = r.origin;
+      const trInput = document.querySelector(`input[name="transport"][value="${r.transport}"]`);
+      if (trInput) trInput.checked = true;
+      document.getElementById('field-autoCalc').checked = false;
+      document.getElementById('field-rate').value = r.ratePerNight ?? '';
+      document.getElementById('field-total').value = r.total ?? ((Number(r.deposit) || 0) + (Number(r.pending) || 0));
+      document.getElementById('field-deposit').value = r.deposit ?? 0;
+      document.getElementById('field-pending').value = r.pending ?? 0;
+      document.getElementById('field-notes').value = r.notes || '';
+      document.getElementById('field-status').value = r.status || 'Confirmada';
+
+      switchTab('formulario');
+      renderRoomPicker();
+      updateFormDerived('pending');
+    }
+
+    // Listeners del formulario
+    document.getElementById('field-room').addEventListener('change', (e) => {
+      selectedRoomId = e.target.value;
+      const autoCalc = document.getElementById('field-autoCalc').checked;
+      if (autoCalc && ROOM_MAP[selectedRoomId]) {
+        document.getElementById('field-rate').value = state.settings.rates[ROOM_MAP[selectedRoomId].category] ?? 0;
+      }
+      renderRoomPicker();
+      updateFormDerived();
+    });
+    ['field-checkIn', 'field-checkOut'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        renderRoomPicker();
+        updateFormDerived();
+      });
+    });
+    document.getElementById('field-rate').addEventListener('input', () => updateFormDerived('rate'));
+    document.getElementById('field-total').addEventListener('input', () => updateFormDerived('total'));
+    document.getElementById('field-deposit').addEventListener('input', () => updateFormDerived('deposit'));
+    document.getElementById('field-pending').addEventListener('input', () => updateFormDerived('pending'));
+    document.getElementById('field-autoCalc').addEventListener('change', () => updateFormDerived());
+    ['field-guestName', 'field-cedula', 'field-origin', 'field-notes', 'field-status'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => updateFormDerived('pending'));
+      document.getElementById(id).addEventListener('change', () => updateFormDerived('pending'));
+    });
+    document.querySelectorAll('input[name="transport"]').forEach(radio => {
+      radio.addEventListener('change', () => updateFormDerived('pending'));
+    });
+
+    document.getElementById('btn-mark-full-paid').addEventListener('click', () => {
+      const total = Math.max(0, Number(document.getElementById('field-total').value) || 0);
+      if (total <= 0) {
+        const curDep = Number(document.getElementById('field-deposit').value) || 0;
+        document.getElementById('field-total').value = curDep;
+        document.getElementById('field-pending').value = 0;
+      } else {
+        document.getElementById('field-deposit').value = total;
+        document.getElementById('field-pending').value = 0;
+      }
+      document.getElementById('field-status').value = 'Confirmada';
+      updateFormDerived('pending');
+      showToast('Marcada como pagada completa');
+    });
+
+    document.getElementById('btn-reset-form').addEventListener('click', () => openNewBookingForm());
+    document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+      editingId = null;
+      document.getElementById('tab-label-form').textContent = 'Ingresar reserva';
+      openNewBookingForm();
+      switchTab('agenda');
+    });
+    document.getElementById('btn-new-booking').addEventListener('click', () => openNewBookingForm());
+
+    // Envío del formulario
+    document.getElementById('booking-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const checkIn = document.getElementById('field-checkIn').value;
+      const checkOut = document.getElementById('field-checkOut').value;
+      const nights = diffNights(checkIn, checkOut);
+      if (!checkIn || !checkOut || nights <= 0) {
+        showToast('Revisa las fechas: la salida debe ser posterior a la entrada.');
+        return;
+      }
+
+      if (!selectedRoomId || !ROOM_MAP[selectedRoomId]) {
+        showToast('Selecciona la habitación asignada a esta reserva.');
+        document.getElementById('field-room').focus();
+        return;
+      }
+
+      const status = document.getElementById('field-status').value;
+      if (status !== 'Cancelada') {
+        const conflicts = findConflicts(selectedRoomId, checkIn, checkOut, editingId);
+        if (conflicts.length > 0) {
+          showToast(`La habitación ${ROOM_MAP[selectedRoomId].name} ya está ocupada en esas fechas.`);
+          return;
+        }
+      }
+
+      const deposit = Math.max(0, Number(document.getElementById('field-deposit').value) || 0);
+      const pending = Math.max(0, Number(document.getElementById('field-pending').value) || 0);
+      const total = Math.max(deposit + pending, Number(document.getElementById('field-total').value) || 0);
+      const ratePerNight = Math.max(0, Number(document.getElementById('field-rate').value) || (nights > 0 ? +(total / nights).toFixed(2) : 0));
+
+      const record = {
+        id: editingId || uid(),
+        roomId: selectedRoomId,
+        guestName: document.getElementById('field-guestName').value.trim(),
+        cedula: document.getElementById('field-cedula').value.trim(),
+        phone: document.getElementById('field-phone').value.trim(),
+        origin: document.getElementById('field-origin').value.trim(),
+        transport: (document.querySelector('input[name="transport"]:checked') || {}).value || 'Carro',
+        checkIn,
+        checkOut,
+        ratePerNight,
+        total,
+        deposit,
+        pending,
+        status,
+        notes: document.getElementById('field-notes').value.trim(),
+        createdAt: editingId ? (state.reservations.find(r => r.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+      };
+
+      let nextList;
+      if (editingId) {
+        nextList = state.reservations.map(r => r.id === editingId ? record : r);
+      } else {
+        nextList = [...state.reservations, record];
+      }
+
+      saveState({ ...state, reservations: nextList });
+      const wasEdit = !!editingId;
+      editingId = null;
+      document.getElementById('tab-label-form').textContent = 'Ingresar reserva';
+
+      // Centrar agenda cerca de la fecha reservada
+      calStart = addDays(record.checkIn, -1);
+      renderAll();
+      switchTab('agenda');
+      showToast(wasEdit ? `Actualizada · Habitación asignada: ${ROOM_MAP[record.roomId].name}` : `Reserva guardada · Habitación asignada: ${ROOM_MAP[record.roomId].name}`);
+      openDetailModal(record.id);
+    });
+
+    // =========================================================================
+    // MODAL DE DETALLE, PAGO RÁPIDO, WHATSAPP Y ELIMINACIÓN
+    // =========================================================================
+    function buildWhatsAppText(r) {
+      const room = ROOM_MAP[r.roomId];
+      const nights = diffNights(r.checkIn, r.checkOut);
+      return [
+        `*POSADA EXÓTICA · CHORONÍ*`,
+        `Comprobante de reservación`,
+        ``,
+        `• *Habitación asignada:* ${room.name} (${room.category})`,
+        `• *Responsable:* ${r.guestName}`,
+        `• *Cédula:* ${r.cedula}`,
+        `• *Procedencia:* ${r.origin}`,
+        `• *Transporte:* ${r.transport}`,
+        `• *Entrada:* ${formatFullDateWithDay(r.checkIn)}`,
+        `• *Salida:* ${formatFullDateWithDay(r.checkOut)}`,
+        `• *Noches:* ${nights}`,
+        `• *Total:* ${fmtMoney(r.total ?? (r.deposit + r.pending))}`,
+        `• *Reservó (abonado):* ${fmtMoney(r.deposit)}`,
+        `• *Pendiente por cancelar:* ${fmtMoney(r.pending)}`,
+        r.notes ? `• *Observaciones:* ${r.notes}` : null,
+        `• *Estado:* ${r.status}`,
+      ].filter(Boolean).join('\n');
+    }
+
+    function openDetailModal(id) {
+      const r = state.reservations.find(x => x.id === id);
+      if (!r) return;
+      const room = ROOM_MAP[r.roomId];
+      const nights = diffNights(r.checkIn, r.checkOut);
+      const pending = Number(r.pending) || 0;
+
+      document.getElementById('modal-detail-content').innerHTML = `
+        <div class="flex items-start justify-between gap-2 pb-3 border-b border-[var(--border)]">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${roomBadge(room)}
+              ${statusBadge(r.status)}
+            </div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">${escapeHtml(r.guestName)}</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Habitación asignada: <strong class="text-[var(--foreground)]">${escapeHtml(room.name)}</strong> (${escapeHtml(room.category)}) · ${nights} ${nights === 1 ? 'noche' : 'noches'}</p>
+          </div>
+          <button type="button" onclick="closeModal('modal-detail')" class="text-sm px-2 py-1 rounded-lg hover:bg-[var(--secondary)] text-[var(--muted-foreground)] cursor-pointer">✕</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl p-2.5 bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">Entrada</div>
+            <div class="font-bold text-[var(--foreground)] capitalize mt-0.5">${escapeHtml(formatFullDateWithDay(r.checkIn))}</div>
+          </div>
+          <div class="rounded-xl p-2.5 bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">Salida</div>
+            <div class="font-bold text-[var(--foreground)] capitalize mt-0.5">${escapeHtml(formatFullDateWithDay(r.checkOut))}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div><span class="text-[var(--muted-foreground)]">Cédula:</span> <strong class="text-[var(--foreground)] tabular-nums">${escapeHtml(r.cedula)}</strong></div>
+          <div><span class="text-[var(--muted-foreground)]">Transporte:</span> <strong class="text-[var(--foreground)]">${escapeHtml(r.transport)}</strong></div>
+          <div><span class="text-[var(--muted-foreground)]">Procedencia:</span> <strong class="text-[var(--foreground)]">${escapeHtml(r.origin)}</strong></div>
+          <div><span class="text-[var(--muted-foreground)]">Teléfono:</span> <strong class="text-[var(--foreground)] tabular-nums">${escapeHtml(r.phone || '—')}</strong></div>
+        </div>
+
+        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] grid grid-cols-3 gap-2 text-center tabular-nums text-xs">
+          <div>
+            <div class="text-[var(--muted-foreground)]">Total</div>
+            <div class="text-sm font-bold text-[var(--foreground)] mt-0.5">${fmtMoney(r.total ?? ((Number(r.deposit) || 0) + pending))}</div>
+          </div>
+          <div>
+            <div class="text-[var(--muted-foreground)]">Reservó</div>
+            <div class="text-sm font-bold mt-0.5" style="color: var(--success);">${fmtMoney(r.deposit)}</div>
+          </div>
+          <div>
+            <div class="text-[var(--muted-foreground)]">Pendiente</div>
+            <div class="text-sm font-bold mt-0.5" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</div>
+          </div>
+        </div>
+
+        ${r.notes ? `<div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] text-xs"><div class="text-[var(--muted-foreground)] font-semibold mb-1">Observaciones</div><p class="text-[var(--foreground)] whitespace-pre-wrap">${escapeHtml(r.notes)}</p></div>` : ''}
+
+        <!-- Acciones rápidas de estado y pago -->
+        <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+          ${pending > 0 && r.status !== 'Cancelada' ? `
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="quick-pay-amount" type="number" min="0" step="0.01" value="${pending}"
+                class="w-28 px-2.5 py-1.5 rounded-lg text-xs tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <button type="button" onclick="registerQuickPayment('${r.id}')"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--success)] text-white hover:opacity-90 cursor-pointer" style="color: #052e16; background: #4ade80;">
+                Registrar abono / pago
+              </button>
+            </div>` : ''}
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="copyWhatsApp('${r.id}')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+              Copiar resumen (WhatsApp)
+            </button>
+            <button type="button" onclick="editReservation('${r.id}')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              Editar
+            </button>
+            ${r.status !== 'Check-in' && r.status !== 'Cancelada' ? `<button type="button" onclick="setStatus('${r.id}','Check-in')" class="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer">Marcar Check-in</button>` : ''}
+            ${r.status === 'Check-in' ? `<button type="button" onclick="setStatus('${r.id}','Check-out')" class="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer">Marcar Check-out</button>` : ''}
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+            <button type="button" id="btn-delete-step1" onclick="confirmDeleteInline('${r.id}')"
+              class="text-xs font-medium hover:underline cursor-pointer" style="color: var(--error);">
+              Eliminar reservación
+            </button>
+            <button type="button" onclick="closeModal('modal-detail')"
+              class="px-3 py-1.5 rounded-lg text-xs border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      `;
+      openModal('modal-detail');
+    }
+
+    function registerQuickPayment(id) {
+      const amount = Math.max(0, Number(document.getElementById('quick-pay-amount').value) || 0);
+      if (amount <= 0) return;
+      const next = state.reservations.map(r => {
+        if (r.id !== id) return r;
+        const newDeposit = +((Number(r.deposit) || 0) + amount).toFixed(2);
+        const newPending = Math.max(0, +((Number(r.pending) || 0) - amount).toFixed(2));
+        const newStatus = r.status === 'Pendiente' ? 'Confirmada' : r.status;
+        return { ...r, deposit: newDeposit, pending: newPending, status: newStatus };
+      });
+      saveState({ ...state, reservations: next });
+      renderAll();
+      openDetailModal(id);
+      showToast(`Pago registrado: ${fmtMoney(amount)}`);
+    }
+
+    function setStatus(id, status) {
+      const next = state.reservations.map(r => r.id === id ? { ...r, status } : r);
+      saveState({ ...state, reservations: next });
+      renderAll();
+      openDetailModal(id);
+      showToast(`Estado actualizado a: ${status}`);
+    }
+
+    function confirmDeleteInline(id) {
+      const btn = document.getElementById('btn-delete-step1');
+      if (btn.dataset.confirmed === '1') {
+        saveState({ ...state, reservations: state.reservations.filter(r => r.id !== id) });
+        closeModal('modal-detail');
+        renderAll();
+        showToast('Reservación eliminada');
+      } else {
+        btn.dataset.confirmed = '1';
+        btn.textContent = 'Clic de nuevo para confirmar eliminación';
+        btn.classList.add('font-bold');
+      }
+    }
+
+    async function copyWhatsApp(id) {
+      const r = state.reservations.find(x => x.id === id);
+      if (!r) return;
+      const txt = buildWhatsAppText(r);
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('Resumen copiado — listo para pegar en WhatsApp');
+      } catch (e) {
+        // Fallback de selección
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Resumen copiado al portapapeles');
+      }
+    }
+
+    // =========================================================================
+    // EXPORTAR CSV, RESPALDO JSON, Y BANNER DEMO
+    // =========================================================================
+    function csvCell(v) {
+      const s = String(v ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const headers = [
+        'Habitación asignada', 'Categoría', 'Responsable', 'Cédula', 'Teléfono', 'Procedencia',
+        'Transporte', 'Día entrada', 'Fecha entrada', 'Día salida', 'Fecha salida',
+        'Noches', 'Tarifa/noche', 'Total', 'Reservó (abono)', 'Pendiente', 'Estado', 'Observaciones'
+      ];
+      const rows = [...state.reservations]
+        .sort((a, b) => a.checkIn.localeCompare(b.checkIn))
+        .map(r => {
+          const room = ROOM_MAP[r.roomId] || { name: r.roomId, category: '' };
+          const dIn = parseYMD(r.checkIn);
+          const dOut = parseYMD(r.checkOut);
+          return [
+            room.name, room.category, r.guestName, r.cedula, r.phone || '', r.origin,
+            r.transport, dIn ? WEEKDAYS_FULL[dIn.getDay()] : '', r.checkIn,
+            dOut ? WEEKDAYS_FULL[dOut.getDay()] : '', r.checkOut,
+            diffNights(r.checkIn, r.checkOut), r.ratePerNight ?? '', r.total ?? '',
+            r.deposit ?? 0, r.pending ?? 0, r.status, r.notes || ''
+          ].map(csvCell).join(',');
+        });
+      const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `posada_exotica_reservas_${todayYMD()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exportado para Excel / Sheets');
+    });
+
+    document.getElementById('btn-backup-menu').addEventListener('click', () => openModal('modal-settings'));
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `posada_exotica_respaldo_${todayYMD()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data.reservations)) throw new Error('Formato inválido');
+          saveState({
+            ...DEFAULT_STATE,
+            ...data,
+            isDemo: false,
+            demoBannerDismissed: true
+          });
+          closeModal('modal-settings');
+          renderAll();
+          showToast(`Importadas ${data.reservations.length} reservaciones`);
+        } catch (err) {
+          showToast('Error: archivo JSON no válido');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-load-demo').addEventListener('click', () => {
+      saveState({ ...state, reservations: buildDemoReservations(), isDemo: true, demoBannerDismissed: false });
+      closeModal('modal-settings');
+      renderAll();
+      showToast('Datos de demostración cargados');
+    });
+
+    let wipeConfirmed = false;
+    document.getElementById('btn-wipe-all').addEventListener('click', (e) => {
+      if (!wipeConfirmed) {
+        wipeConfirmed = true;
+        e.target.textContent = 'Confirmar: borrar todo';
+        setTimeout(() => { wipeConfirmed = false; e.target.textContent = 'Borrar todas las reservaciones'; }, 4000);
+        return;
+      }
+      saveState({ ...state, reservations: [], isDemo: false, demoBannerDismissed: true });
+      wipeConfirmed = false;
+      e.target.textContent = 'Borrar todas las reservaciones';
+      closeModal('modal-settings');
+      renderAll();
+      showToast('Agenda limpia — lista para tus reservas');
+    });
+
+    document.getElementById('btn-clear-demo').addEventListener('click', () => {
+      saveState({ ...state, reservations: [], isDemo: false, demoBannerDismissed: true });
+      renderAll();
+      showToast('Datos de ejemplo borrados. ¡Lista para tus reservas reales!');
+    });
+    document.getElementById('btn-dismiss-demo').addEventListener('click', () => {
+      saveState({ ...state, demoBannerDismissed: true });
+      renderDemoBanner();
+    });
+
+    // Atajo ESC para cerrar modales
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal('modal-detail');
+        closeModal('modal-settings');
+      }
+    });
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    switchTab('agenda');
+    renderAll();
+    updateTransportStyles();
+
+    // =========================================================================
+    // PWA: INSTALACIÓN, TEMA Y MODO SIN INTERNET (SERVICE WORKER)
+    // =========================================================================
+    (function setupTheme() {
+      const saved = localStorage.getItem('posada_exotica_theme');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+      const btnTheme = document.getElementById('btn-toggle-theme');
+      if (btnTheme) {
+        btnTheme.addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const isDarkNow = cur ? cur === 'dark' : prefersDark;
+          const next = isDarkNow ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem('posada_exotica_theme', next);
+          showToast(next === 'dark' ? 'Tema oscuro activado' : 'Tema claro activado');
+        });
+      }
+    })();
+
+    let deferredInstallPrompt = null;
+    const installBtnEl = document.getElementById('btn-install-pwa');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtnEl) installBtnEl.classList.remove('hidden');
+    });
+    if (installBtnEl) {
+      installBtnEl.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installBtnEl.classList.add('hidden');
+        if (choice && choice.outcome === 'accepted') {
+          showToast('¡Posada Exótica instalada en tu teléfono!');
+        }
+      });
+    }
+    window.addEventListener('appinstalled', () => {
+      if (installBtnEl) installBtnEl.classList.add('hidden');
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

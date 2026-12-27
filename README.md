@@ -1,2 +1,24 @@
-# posada-exotica-agenda
-Agenda de reservaciones PWA para Posada Exótica en Choroní (10 habitaciones por color)
+# Posada Exótica · Agenda de Reservaciones (Choroní)
+
+Aplicación web instalable (PWA) para llevar el control de las 10 habitaciones identificadas por color de **Posada Exótica en Choroní**.
+
+- **Enlace en vivo:** https://creartstudiodigital.github.io/posada-exotica-agenda/
+
+## Habitaciones
+- **Matrimoniales (7):** Azul, Verde, Rosada, Lila, Turquesa, Blanca y Vinotinto.
+- **Triples (2):** Amarilla y Naranja.
+- **Cuádruple (1):** Roja.
+
+## Cómo instalarla con ícono en tu teléfono
+
+### Android (Chrome)
+1. Abre https://creartstudiodigital.github.io/posada-exotica-agenda/ en Google Chrome.
+2. Pulsa el botón **«Instalar app»** (o menú **`⋮`** → *Agregar a la pantalla principal*).
+
+### iPhone / iPad (Safari)
+1. Abre https://creartstudiodigital.github.io/posada-exotica-agenda/ en **Safari**.
+2. Toca **Compartir** (cuadro con flecha hacia arriba).
+3. Elige **«Agregar a pantalla de inicio»** → **«Agregar»**.
+
+## Privacidad y respaldo
+Todas las reservaciones se guardan **únicamente en el navegador de tu teléfono/PC** (`localStorage`). Ningún dato de huéspedes se sube a GitHub. Desde **Ajustes** puedes descargar o restaurar un respaldo en formato JSON y también exportar la lista a CSV (Excel / Google Sheets).
