@@ -144,6 +144,11 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
         Habitaciones (10)
       </button>
+      <button data-tab="desayunos" role="tab"
+        class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+        Desayunos
+      </button>
       <button data-tab="interno" role="tab"
         class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
@@ -361,6 +366,90 @@
     </section>
 
     <!-- =================================================== -->
+    <!-- VISTA 3A: CALENDARIO DE DESAYUNOS                   -->
+    <!-- =================================================== -->
+    <section id="view-desayunos" class="hidden space-y-4">
+      <!-- KPIs de desayunos -->
+      <div id="breakfast-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <!-- Calendario matricial de desayunos -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 print-card">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center rounded-lg border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+              <button id="bf-prev" type="button" title="Periodo anterior"
+                class="px-2.5 py-1.5 text-xs hover:bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer" aria-label="Anterior">◀</button>
+              <button id="bf-today" type="button"
+                class="px-3 py-1.5 text-xs font-semibold border-x border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer">Hoy</button>
+              <button id="bf-next" type="button" title="Periodo siguiente"
+                class="px-2.5 py-1.5 text-xs hover:bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer" aria-label="Siguiente">▶</button>
+            </div>
+            <h2 id="bf-title" class="text-sm sm:text-base font-bold text-[var(--foreground)] capitalize"></h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <label class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
+              Ir a:
+              <input id="bf-jump" type="date"
+                class="px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+            <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+              <button type="button" data-bf-span="7" class="bf-span-btn px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer">7 días</button>
+              <button type="button" data-bf-span="14" class="bf-span-btn px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer">14 días</button>
+              <button type="button" data-bf-span="30" class="bf-span-btn px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer">30 días</button>
+            </div>
+            <button id="btn-bf-print" type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+              Imprimir
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+          <label class="inline-flex items-center gap-2">
+            Regla de desayuno:
+            <select id="bf-rule" class="px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="morningAfter">Mañana siguiente a cada noche (estándar)</option>
+              <option value="checkInDay">Incluye día de entrada (hasta noche previa)</option>
+            </select>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none no-print">
+            <input id="bf-show-all-rooms" type="checkbox" class="accent-[var(--primary)]" />
+            Mostrar las 10 habitaciones
+          </label>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-[var(--border)]">
+          <div id="breakfast-grid"></div>
+        </div>
+        <p id="bf-empty-msg" class="hidden text-center text-xs text-[var(--muted-foreground)] py-4">
+          Ninguna habitación tiene desayuno incluido en este periodo. Activa «Sí, incluido» en una reserva para verla aquí.
+        </p>
+      </div>
+
+      <!-- Lista diaria para cocina -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 print-card">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <div>
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Lista de desayunos para cocina</h3>
+            <p id="bf-kitchen-date-label" class="text-xs text-[var(--muted-foreground)] capitalize"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button type="button" id="bf-kitchen-today" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer">Hoy</button>
+            <button type="button" id="bf-kitchen-tomorrow" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer">Mañana</button>
+            <input id="bf-kitchen-date" type="date"
+              class="px-2.5 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            <button type="button" id="btn-copy-kitchen-wa"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              Copiar para cocina (WhatsApp)
+            </button>
+          </div>
+        </div>
+        <div id="bf-kitchen-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
     <!-- VISTA 3B: CONTROL INTERNO (3€/p/n) E INGRESOS       -->
     <!-- =================================================== -->
     <section id="view-interno" class="hidden space-y-4">
@@ -572,6 +661,19 @@
               </div>
             </div>
             <div id="conflict-alert" class="hidden rounded-xl border p-3 text-xs space-y-2"></div>
+
+            <!-- Habitaciones adicionales bajo el mismo responsable -->
+            <div id="multi-room-section" class="pt-2 space-y-2.5 border-t border-[var(--border)]">
+              <div id="extra-rooms-container" class="space-y-2.5"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" id="btn-add-extra-room"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--secondary)] transition cursor-pointer">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Agregar otra habitación para este responsable
+                </button>
+                <span id="multi-room-hint" class="hidden text-xs text-[var(--muted-foreground)]"></span>
+              </div>
+            </div>
           </div>
 
           <!-- PASO 3: DATOS DEL RESPONSABLE -->
@@ -692,6 +794,7 @@
               <input id="field-autoCalc" type="checkbox" checked class="accent-[var(--primary)]" />
               Calcular automáticamente total (noches × tarifa) y saldo pendiente (total − reservó − restante cancelado)
             </label>
+            <p id="multi-payment-note" class="hidden text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></p>
           </div>
 
           <!-- PASO 5: OBSERVACIONES Y ESTADO -->
@@ -919,6 +1022,42 @@
       return hasBreakfast(r) ? 'Sí' : 'No';
     }
 
+    function getGroupReservations(groupId) {
+      if (!groupId) return [];
+      return state.reservations.filter(r => r.groupId === groupId && r.status !== 'Cancelada');
+    }
+
+    function groupBadge(r) {
+      if (!r || !r.groupId) return '';
+      const members = getGroupReservations(r.groupId);
+      if (members.length < 2) return '';
+      return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] whitespace-nowrap">Grupo · ${members.length} hab.</span>`;
+    }
+
+    function splitAmountProportionally(totalAmount, weights) {
+      const n = weights.length;
+      if (n === 0) return [];
+      if (n === 1) return [+(Number(totalAmount) || 0).toFixed(2)];
+      const totalCents = Math.round((Number(totalAmount) || 0) * 100);
+      const sumW = weights.reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
+      let used = 0;
+      return weights.map((w, i) => {
+        if (i === n - 1) return +((totalCents - used) / 100).toFixed(2);
+        const share = sumW > 0 ? Math.round((totalCents * Math.max(0, Number(w) || 0)) / sumW) : Math.round(totalCents / n);
+        used += share;
+        return +(share / 100).toFixed(2);
+      });
+    }
+
+    function servesBreakfastOnDate(r, ymd) {
+      if (!r || r.status === 'Cancelada' || !hasBreakfast(r)) return false;
+      const rule = state.settings.breakfastRule || 'morningAfter';
+      if (rule === 'checkInDay') {
+        return r.checkIn <= ymd && ymd < r.checkOut;
+      }
+      return r.checkIn < ymd && ymd <= r.checkOut;
+    }
+
     function nightsInDateRange(checkIn, checkOut, fromYMD, toYMD) {
       if (!checkIn || !checkOut || !fromYMD || !toYMD || checkOut <= checkIn || toYMD < fromYMD) return 0;
       const rangeEndExcl = addDays(toYMD, 1);
@@ -1101,6 +1240,11 @@
     let internoFrom = toYMD(new Date(_now.getFullYear(), _now.getMonth(), 1));
     let internoTo = toYMD(new Date(_now.getFullYear(), _now.getMonth() + 1, 0));
     let incomeBasis = 'checkIn';
+    let extraRooms = []; // [{ id, roomId, guests, breakfastIncluded, ratePerNight }]
+    let bfStart = todayYMD();
+    let bfSpan = 14;
+    let bfKitchenDate = addDays(todayYMD(), 1);
+    let bfShowAllRooms = false;
 
     function loadState() {
       try {
@@ -1195,7 +1339,7 @@
     // =========================================================================
     function switchTab(tab) {
       activeTab = tab;
-      const views = ['agenda', 'reservas', 'habitaciones', 'interno', 'formulario'];
+      const views = ['agenda', 'reservas', 'habitaciones', 'desayunos', 'interno', 'formulario'];
       views.forEach(v => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
       });
@@ -1208,6 +1352,7 @@
       if (tab === 'agenda') renderCalendar();
       if (tab === 'reservas') renderReservasList();
       if (tab === 'habitaciones') renderRoomsView();
+      if (tab === 'desayunos') renderBreakfastView();
       if (tab === 'interno') renderInternoView();
       if (tab === 'formulario') {
         renderRoomPicker();
@@ -1231,6 +1376,7 @@
       if (activeTab === 'agenda') renderCalendar();
       if (activeTab === 'reservas') renderReservasList();
       if (activeTab === 'habitaciones') renderRoomsView();
+      if (activeTab === 'desayunos') renderBreakfastView();
       if (activeTab === 'interno') renderInternoView();
       if (activeTab === 'formulario') {
         renderRoomPicker();
@@ -1320,6 +1466,33 @@
         openDetailModal(id);
       }
       showToast(`Marcada como pagada · Restante cancelado: ${fmtMoney(paidAmount)} (${guestLabel})`);
+    }
+
+    function markGroupPaid(groupId) {
+      let paidSum = 0;
+      let count = 0;
+      const next = state.reservations.map(r => {
+        if (r.groupId !== groupId || r.status === 'Cancelada') return r;
+        const pending = Math.max(0, Number(r.pending) || 0);
+        if (pending <= 0) return r;
+        paidSum += pending;
+        count += 1;
+        return {
+          ...r,
+          balancePaid: +(getBalancePaid(r) + pending).toFixed(2),
+          balancePaidAt: todayYMD(),
+          pending: 0,
+          status: r.status === 'Pendiente' ? 'Confirmada' : r.status
+        };
+      });
+      if (paidSum <= 0) return;
+      saveState({ ...state, reservations: next });
+      renderAll();
+      const firstMember = next.find(r => r.groupId === groupId && r.status !== 'Cancelada');
+      if (firstMember && !document.getElementById('modal-detail').classList.contains('hidden')) {
+        openDetailModal(firstMember.id);
+      }
+      showToast(`Grupo pagado (${count} hab.) · Restante cancelado: ${fmtMoney(paidSum)}`);
     }
 
     function renderKPIs() {
@@ -1642,7 +1815,7 @@
         return `
           <tr class="hover:bg-[var(--secondary)]/40 transition ${cancelled ? 'opacity-55' : ''}">
             <td class="py-2.5 px-3 align-top">
-              ${roomBadge(room)}
+              <div class="flex flex-wrap items-center gap-1">${roomBadge(room)}${groupBadge(r)}</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-1">${escapeHtml(room.category)}</div>
             </td>
             <td class="py-2.5 px-3 align-top">
@@ -1686,6 +1859,7 @@
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
                   ${roomBadge(room)}
+                  ${groupBadge(r)}
                   ${statusBadge(r.status)}
                 </div>
                 <h3 class="text-sm font-bold text-[var(--foreground)] mt-1.5">${escapeHtml(r.guestName)}</h3>
@@ -1829,6 +2003,254 @@
       saveState({ ...state, settings: { ...state.settings, currency, rates } });
       renderAll();
       showToast('Tarifas y moneda actualizadas');
+    });
+
+
+    // =========================================================================
+    // VISTA 3A: CALENDARIO DE DESAYUNOS Y LISTA PARA COCINA
+    // =========================================================================
+    function getBreakfastsForDate(ymd) {
+      const items = [];
+      let total = 0;
+      state.reservations.forEach(r => {
+        if (!servesBreakfastOnDate(r, ymd)) return;
+        const room = ROOM_MAP[r.roomId];
+        if (!room) return;
+        const qty = getGuestsCount(r);
+        total += qty;
+        items.push({ r, room, qty });
+      });
+      items.sort((a, b) => ROOMS.findIndex(x => x.id === a.room.id) - ROOMS.findIndex(x => x.id === b.room.id));
+      return { items, total };
+    }
+
+    function renderBreakfastView() {
+      const days = [];
+      for (let i = 0; i < bfSpan; i++) days.push(addDays(bfStart, i));
+      const t = todayYMD();
+      const tomorrow = addDays(t, 1);
+
+      const rule = state.settings.breakfastRule || 'morningAfter';
+      document.getElementById('bf-rule').value = rule;
+      document.getElementById('bf-show-all-rooms').checked = bfShowAllRooms;
+      document.getElementById('bf-jump').value = bfStart;
+
+      const firstD = parseYMD(days[0]);
+      const lastD = parseYMD(days[days.length - 1]);
+      document.getElementById('bf-title').textContent = firstD.getMonth() === lastD.getMonth()
+        ? `${MONTHS_FULL[firstD.getMonth()]} ${firstD.getFullYear()}`
+        : `${MONTHS_SHORT[firstD.getMonth()]} – ${MONTHS_SHORT[lastD.getMonth()]} ${lastD.getFullYear()}`;
+
+      document.querySelectorAll('.bf-span-btn').forEach(btn => {
+        const active = Number(btn.dataset.bfSpan) === bfSpan;
+        btn.className = active
+          ? 'bf-span-btn px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'bf-span-btn px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      });
+
+      const todayData = getBreakfastsForDate(t);
+      const tomorrowData = getBreakfastsForDate(tomorrow);
+      let periodTotal = 0;
+      const roomsWithBreakfastInPeriod = new Set();
+      days.forEach(d => {
+        const info = getBreakfastsForDate(d);
+        periodTotal += info.total;
+        info.items.forEach(it => roomsWithBreakfastInPeriod.add(it.room.id));
+      });
+
+      document.getElementById('breakfast-kpis').innerHTML = [
+        { label: 'Desayunos hoy', value: `${todayData.total}`, sub: `${todayData.items.length} ${todayData.items.length === 1 ? 'habitación' : 'habitaciones'}`, dot: 'var(--success)' },
+        { label: 'Desayunos mañana', value: `${tomorrowData.total}`, sub: `${tomorrowData.items.length} ${tomorrowData.items.length === 1 ? 'habitación' : 'habitaciones'}`, dot: 'var(--primary)' },
+        { label: `Total periodo (${bfSpan} días)`, value: `${periodTotal}`, sub: `${escapeHtml(formatShortDateWithDay(days[0]))}`, dot: 'var(--chart-1)' },
+        { label: 'Hab. con desayuno', value: `${roomsWithBreakfastInPeriod.size} / 10`, sub: 'en este periodo', dot: 'var(--warning)' }
+      ].map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-3.5 min-w-0">
+          <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background: ${c.dot};"></span>
+            <span class="truncate">${escapeHtml(c.label)}</span>
+          </div>
+          <div class="text-lg sm:text-xl font-bold text-[var(--foreground)] tabular-nums mt-1">${escapeHtml(c.value)}</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5 capitalize">${c.sub}</div>
+        </div>
+      `).join('');
+
+      const visibleRooms = bfShowAllRooms
+        ? ROOMS
+        : ROOMS.filter(r => roomsWithBreakfastInPeriod.has(r.id));
+
+      const emptyMsg = document.getElementById('bf-empty-msg');
+      const gridEl = document.getElementById('breakfast-grid');
+      if (visibleRooms.length === 0) {
+        gridEl.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+      } else {
+        emptyMsg.classList.add('hidden');
+        const dayColW = bfSpan <= 7 ? 96 : bfSpan <= 14 ? 64 : 44;
+        const roomColW = 148;
+        const minW = roomColW + days.length * dayColW;
+        const gridCols = `${roomColW}px repeat(${days.length}, minmax(${dayColW}px, 1fr))`;
+
+        let html = `<div style="min-width: ${minW}px;">`;
+        // Cabecera
+        html += `<div class="grid border-b border-[var(--border)] bg-[var(--background)]" style="grid-template-columns: ${gridCols};">`;
+        html += `<div class="sticky left-0 z-20 bg-[var(--background)] sticky-col-shadow px-3 py-2 text-xs font-bold text-[var(--muted-foreground)] flex items-center border-r border-[var(--border)]">Habitación</div>`;
+        days.forEach(ymd => {
+          const d = parseYMD(ymd);
+          const isToday = ymd === t;
+          const isTomorrow = ymd === tomorrow;
+          html += `
+            <button type="button" data-pick-kitchen="${ymd}"
+              class="px-1 py-2 text-center border-r border-[var(--border)] last:border-r-0 cursor-pointer ${isToday ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : isTomorrow ? 'bg-[var(--secondary)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--secondary)]/50'}">
+              <div class="text-xs font-medium leading-tight">${WEEKDAYS_SHORT[d.getDay()]}</div>
+              <div class="text-xs font-bold tabular-nums mt-0.5 leading-tight">${d.getDate()}</div>
+            </button>`;
+        });
+        html += `</div>`;
+
+        // Filas por habitación
+        visibleRooms.forEach(room => {
+          html += `<div class="grid border-b border-[var(--border)] bg-[var(--card)]" style="grid-template-columns: ${gridCols}; min-height: 44px;">`;
+          html += `
+            <div class="sticky left-0 z-20 bg-[var(--card)] sticky-col-shadow px-3 py-2 flex items-center gap-2 border-r border-[var(--border)]">
+              <span class="inline-block w-3.5 h-3.5 rounded-full shrink-0 border" style="background:${room.dot}; border-color:${room.border};"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-[var(--foreground)] truncate">${escapeHtml(room.name)}</div>
+              </div>
+            </div>`;
+          days.forEach(ymd => {
+            const match = state.reservations.find(r => r.roomId === room.id && servesBreakfastOnDate(r, ymd));
+            const isToday = ymd === t;
+            if (match) {
+              const qty = getGuestsCount(match);
+              html += `
+                <div class="flex items-center justify-center p-1 border-r border-[var(--border)] last:border-r-0 ${isToday ? 'bg-[var(--primary)]/5' : ''}">
+                  <button type="button" onclick="openDetailModal('${match.id}')"
+                    title="${escapeHtml(room.name)} · ${escapeHtml(match.guestName)} · ${qty} ${qty === 1 ? 'desayuno' : 'desayunos'}"
+                    class="w-full h-8 rounded-lg text-xs font-bold tabular-nums border cursor-pointer hover:opacity-90 transition"
+                    style="background:${room.bg}; color:${room.fg}; border-color:${room.border};">
+                    ${qty}
+                  </button>
+                </div>`;
+            } else {
+              html += `<div class="flex items-center justify-center text-xs text-[var(--muted-foreground)] border-r border-[var(--border)] last:border-r-0 ${isToday ? 'bg-[var(--primary)]/5' : ''}">—</div>`;
+            }
+          });
+          html += `</div>`;
+        });
+
+        // Fila TOTAL DESAYUNOS POR DÍA
+        html += `<div class="grid bg-[var(--background)]" style="grid-template-columns: ${gridCols};">`;
+        html += `<div class="sticky left-0 z-20 bg-[var(--background)] sticky-col-shadow px-3 py-2.5 text-xs font-bold text-[var(--foreground)] border-r border-[var(--border)] flex items-center">TOTAL / DÍA</div>`;
+        days.forEach(ymd => {
+          const { total } = getBreakfastsForDate(ymd);
+          const isToday = ymd === t;
+          html += `
+            <button type="button" data-pick-kitchen="${ymd}"
+              class="py-2.5 text-center text-xs font-bold tabular-nums border-r border-[var(--border)] last:border-r-0 cursor-pointer ${isToday ? 'bg-[var(--primary)]/10 text-[var(--primary)]' : total > 0 ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">
+              ${total > 0 ? total : '0'}
+            </button>`;
+        });
+        html += `</div></div>`;
+
+        gridEl.innerHTML = html;
+        gridEl.querySelectorAll('[data-pick-kitchen]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            bfKitchenDate = btn.dataset.pickKitchen;
+            renderKitchenList();
+          });
+        });
+      }
+
+      renderKitchenList();
+    }
+
+    function renderKitchenList() {
+      document.getElementById('bf-kitchen-date').value = bfKitchenDate;
+      document.getElementById('bf-kitchen-date-label').textContent = formatFullDateWithDay(bfKitchenDate);
+      const { items, total } = getBreakfastsForDate(bfKitchenDate);
+      const box = document.getElementById('bf-kitchen-list');
+
+      if (items.length === 0) {
+        box.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-3 text-center">No hay desayunos programados para esta mañana.</p>`;
+        return;
+      }
+
+      box.innerHTML = items.map(({ r, room, qty }) => `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            ${roomBadge(room)}
+            ${groupBadge(r)}
+            <strong class="text-[var(--foreground)]">${escapeHtml(r.guestName)}</strong>
+            ${r.notes ? `<span class="text-[var(--muted-foreground)]">· ${escapeHtml(r.notes)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2.5 py-1 rounded-lg font-bold tabular-nums bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
+              ${qty} ${qty === 1 ? 'desayuno' : 'desayunos'}
+            </span>
+            <button type="button" onclick="openDetailModal('${r.id}')"
+              class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer no-print">Ver</button>
+          </div>
+        </div>
+      `).join('') + `
+        <div class="flex items-center justify-between px-3 py-2.5 rounded-xl border text-sm font-bold" style="border-color: var(--primary); background: var(--background);">
+          <span class="text-[var(--foreground)]">TOTAL DE DESAYUNOS</span>
+          <span class="tabular-nums text-[var(--primary)]">${total} ${total === 1 ? 'desayuno' : 'desayunos'}</span>
+        </div>`;
+    }
+
+    function buildKitchenWhatsAppText(ymd) {
+      const { items, total } = getBreakfastsForDate(ymd);
+      const lines = [
+        `*POSADA EXÓTICA · DESAYUNOS*`,
+        `Fecha: ${formatFullDateWithDay(ymd)}`,
+        ``
+      ];
+      if (items.length === 0) {
+        lines.push('Sin desayunos programados para esta fecha.');
+      } else {
+        items.forEach(({ r, room, qty }) => {
+          lines.push(`• *Hab. ${room.name}:* ${qty} ${qty === 1 ? 'desayuno' : 'desayunos'} (${r.guestName})${r.notes ? ' — ' + r.notes : ''}`);
+        });
+        lines.push('');
+        lines.push(`*TOTAL: ${total} ${total === 1 ? 'desayuno' : 'desayunos'}*`);
+      }
+      return lines.join('\n');
+    }
+
+    document.getElementById('bf-prev').addEventListener('click', () => { bfStart = addDays(bfStart, -bfSpan); renderBreakfastView(); });
+    document.getElementById('bf-next').addEventListener('click', () => { bfStart = addDays(bfStart, bfSpan); renderBreakfastView(); });
+    document.getElementById('bf-today').addEventListener('click', () => { bfStart = todayYMD(); renderBreakfastView(); });
+    document.getElementById('bf-jump').addEventListener('change', (e) => { if (e.target.value) { bfStart = e.target.value; renderBreakfastView(); } });
+    document.querySelectorAll('.bf-span-btn').forEach(btn => {
+      btn.addEventListener('click', () => { bfSpan = Number(btn.dataset.bfSpan); renderBreakfastView(); });
+    });
+    document.getElementById('btn-bf-print').addEventListener('click', () => window.print());
+    document.getElementById('bf-rule').addEventListener('change', (e) => {
+      saveState({ ...state, settings: { ...state.settings, breakfastRule: e.target.value } });
+      renderBreakfastView();
+      showToast('Regla de calendario de desayunos actualizada');
+    });
+    document.getElementById('bf-show-all-rooms').addEventListener('change', (e) => {
+      bfShowAllRooms = e.target.checked;
+      renderBreakfastView();
+    });
+    document.getElementById('bf-kitchen-today').addEventListener('click', () => { bfKitchenDate = todayYMD(); renderKitchenList(); });
+    document.getElementById('bf-kitchen-tomorrow').addEventListener('click', () => { bfKitchenDate = addDays(todayYMD(), 1); renderKitchenList(); });
+    document.getElementById('bf-kitchen-date').addEventListener('change', (e) => { if (e.target.value) { bfKitchenDate = e.target.value; renderKitchenList(); } });
+    document.getElementById('btn-copy-kitchen-wa').addEventListener('click', async () => {
+      const txt = buildKitchenWhatsAppText(bfKitchenDate);
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('Lista de desayunos copiada para WhatsApp');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Lista de desayunos copiada');
+      }
     });
 
     // =========================================================================
@@ -2211,6 +2633,139 @@
         ? `Asignada: ${curRoom.name} (${curRoom.category} · máx. ${curRoom.capacity} pers.)`
         : 'Sin asignar todavía';
       syncGuestsSelect();
+      renderExtraRooms();
+    }
+
+
+    function getAllFormRoomIds() {
+      const ids = [];
+      if (selectedRoomId) ids.push(selectedRoomId);
+      extraRooms.forEach(er => { if (er.roomId) ids.push(er.roomId); });
+      return ids;
+    }
+
+    function renderExtraRooms() {
+      const wrap = document.getElementById('extra-rooms-container');
+      const sec = document.getElementById('multi-room-section');
+      const hint = document.getElementById('multi-room-hint');
+      if (!wrap || !sec) return;
+
+      // En modo edición de una reserva individual, ocultar botón de agregar habitaciones
+      sec.classList.toggle('hidden', Boolean(editingId));
+      if (editingId) return;
+
+      const checkIn = document.getElementById('field-checkIn').value;
+      const checkOut = document.getElementById('field-checkOut').value;
+
+      if (hint) {
+        if (extraRooms.length > 0) {
+          hint.classList.remove('hidden');
+          hint.textContent = `Total: ${1 + extraRooms.length} habitaciones bajo el mismo responsable`;
+        } else {
+          hint.classList.add('hidden');
+        }
+      }
+
+      wrap.innerHTML = extraRooms.map((er, idx) => {
+        const room = ROOM_MAP[er.roomId];
+        const maxCap = room ? room.capacity : 2;
+        const usedOthers = new Set([selectedRoomId, ...extraRooms.filter(x => x.id !== er.id).map(x => x.roomId)]);
+        let optHtml = `<option value="">— Elige habitación #${idx + 2} —</option>`;
+        CATEGORIES.forEach(cat => {
+          optHtml += `<optgroup label="${escapeHtml(CATEGORY_TITLES[cat])}">`;
+          ROOMS.filter(r => r.category === cat).forEach(r => {
+            const busy = findConflicts(r.id, checkIn, checkOut, null).length > 0;
+            const dup = usedOthers.has(r.id) && r.id !== er.roomId;
+            const note = dup ? ' · Ya seleccionada' : ((checkIn && checkOut && checkOut > checkIn) ? (busy ? ' · Ocupada' : ' · Disponible') : '');
+            optHtml += `<option value="${r.id}" ${er.roomId === r.id ? 'selected' : ''} ${dup ? 'disabled' : ''}>${escapeHtml(r.name)} (${escapeHtml(r.category)} · ${r.capacity} pers.)${note}</option>`;
+          });
+          optHtml += `</optgroup>`;
+        });
+        let gOpts = '';
+        for (let g = 1; g <= maxCap; g++) {
+          gOpts += `<option value="${g}" ${Number(er.guests) === g ? 'selected' : ''}>${g} ${g === 1 ? 'pers.' : 'pers.'}</option>`;
+        }
+        const conflicts = er.roomId ? findConflicts(er.roomId, checkIn, checkOut, null) : [];
+        return `
+          <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                ${room ? roomBadge(room) : ''}
+                <span class="text-xs font-bold text-[var(--foreground)]">Habitación adicional #${idx + 2}</span>
+              </div>
+              <button type="button" onclick="removeExtraRoom('${er.id}')" class="text-xs font-medium hover:underline cursor-pointer" style="color: var(--error);">Quitar</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <select data-er-field="roomId" data-er-id="${er.id}" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">${optHtml}</select>
+              <select data-er-field="guests" data-er-id="${er.id}" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">${gOpts}</select>
+              <input data-er-field="ratePerNight" data-er-id="${er.id}" type="number" min="0" step="0.01" value="${er.ratePerNight ?? ''}" placeholder="Tarifa/noche"
+                class="px-2.5 py-1.5 rounded-lg text-xs tabular-nums bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[var(--foreground)]">
+                <input data-er-field="breakfastIncluded" data-er-id="${er.id}" type="checkbox" ${er.breakfastIncluded ? 'checked' : ''} class="accent-[var(--primary)]" />
+                Desayuno incluido
+              </label>
+              ${conflicts.length > 0 ? `<span class="font-semibold" style="color: var(--error);">⚠ Ocupada en esas fechas por ${escapeHtml(conflicts[0].guestName)}</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('[data-er-id]').forEach(el => {
+        const erId = el.dataset.erId;
+        const field = el.dataset.erField;
+        const evt = field === 'ratePerNight' ? 'input' : 'change';
+        el.addEventListener(evt, () => {
+          const item = extraRooms.find(x => x.id === erId);
+          if (!item) return;
+          if (field === 'roomId') {
+            item.roomId = el.value;
+            const rm = ROOM_MAP[item.roomId];
+            if (rm) {
+              item.guests = rm.capacity;
+              item.ratePerNight = state.settings.rates[rm.category] ?? 0;
+            }
+            renderExtraRooms();
+            updateFormDerived();
+          } else if (field === 'guests') {
+            item.guests = Number(el.value) || 1;
+            updateFormDerived();
+          } else if (field === 'ratePerNight') {
+            item.ratePerNight = Math.max(0, Number(el.value) || 0);
+            updateFormDerived();
+          } else if (field === 'breakfastIncluded') {
+            item.breakfastIncluded = el.checked;
+            updateFormDerived();
+          }
+        });
+      });
+    }
+
+    function addExtraRoom() {
+      const checkIn = document.getElementById('field-checkIn').value;
+      const checkOut = document.getElementById('field-checkOut').value;
+      const used = new Set(getAllFormRoomIds());
+      const free = ROOMS.find(r => !used.has(r.id) && findConflicts(r.id, checkIn, checkOut, null).length === 0)
+                || ROOMS.find(r => !used.has(r.id));
+      if (!free) {
+        showToast('Ya agregaste las 10 habitaciones.');
+        return;
+      }
+      extraRooms.push({
+        id: 'er_' + uid(),
+        roomId: free.id,
+        guests: free.capacity,
+        breakfastIncluded: ((document.querySelector('input[name="breakfast"]:checked') || {}).value === 'si'),
+        ratePerNight: state.settings.rates[free.category] ?? 0
+      });
+      renderExtraRooms();
+      updateFormDerived();
+    }
+
+    function removeExtraRoom(erId) {
+      extraRooms = extraRooms.filter(x => x.id !== erId);
+      renderExtraRooms();
+      updateFormDerived();
     }
 
     function syncGuestsSelect(preserveVal = null) {
@@ -2313,15 +2868,29 @@
         conflictBox.classList.add('hidden');
       }
 
-      // Control interno estimado en el formulario
+      // Control interno estimado en el formulario (incluye habitaciones adicionales si hay)
       const guestsVal = Number(document.getElementById('field-guests').value) || 0;
+      const extraGuests = extraRooms.reduce((a, er) => a + (Number(er.guests) || 0), 0);
+      const totalGuestsAll = guestsVal + extraGuests;
       const feeRate = getInternalFeeRate();
       const feeEl = document.getElementById('preview-internal-fee');
       if (feeEl) {
-        if (guestsVal > 0 && nights > 0) {
-          feeEl.textContent = `${fmtEuro(guestsVal * nights * feeRate)} (${guestsVal} pers. × ${nights}n × ${fmtEuro(feeRate)})`;
+        if (totalGuestsAll > 0 && nights > 0) {
+          feeEl.textContent = `${fmtEuro(totalGuestsAll * nights * feeRate)} (${totalGuestsAll} pers. × ${nights}n × ${fmtEuro(feeRate)})`;
         } else {
           feeEl.textContent = '—';
+        }
+      }
+
+      // Aviso cuando se reserva más de 1 habitación
+      const payNote = document.getElementById('multi-payment-note');
+      if (payNote) {
+        if (!editingId && extraRooms.length > 0) {
+          const nRooms = 1 + extraRooms.length;
+          payNote.classList.remove('hidden');
+          payNote.innerHTML = `<strong>Reserva grupal (${nRooms} habitaciones):</strong> el pago total ingresado se reparte automáticamente entre cada habitación.`;
+        } else {
+          payNote.classList.add('hidden');
         }
       }
 
@@ -2336,7 +2905,8 @@
       if (autoCalc && nights > 0) {
         if (source !== 'total' && source !== 'deposit' && source !== 'balancePaid' && source !== 'pending') {
           const rate = Math.max(0, Number(rateEl.value) || 0);
-          totalEl.value = +(rate * nights).toFixed(2);
+          const extraRatesSum = extraRooms.reduce((a, er) => a + Math.max(0, Number(er.ratePerNight) || 0), 0);
+          totalEl.value = +((rate + extraRatesSum) * nights).toFixed(2);
         }
         const total = Math.max(0, Number(totalEl.value) || 0);
         const deposit = Math.max(0, Number(depositEl.value) || 0);
@@ -2374,16 +2944,28 @@
       const deposit = Number(document.getElementById('field-deposit').value) || 0;
       const balancePaid = Number(document.getElementById('field-balancePaid').value) || 0;
       const pending = Number(document.getElementById('field-pending').value) || 0;
-      const internalEst = guests * nights * getInternalFeeRate();
+      const extraGuestsSum = extraRooms.reduce((a, er) => a + (Number(er.guests) || 0), 0);
+      const totalAllGuests = guests + extraGuestsSum;
+      const internalEst = totalAllGuests * nights * getInternalFeeRate();
+      const totalBreakfastDaily = (breakfastYes ? guests : 0) + extraRooms.reduce((a, er) => a + (er.breakfastIncluded ? (Number(er.guests) || 0) : 0), 0);
       const notes = document.getElementById('field-notes').value.trim();
 
       document.getElementById('live-summary').innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-          <div class="space-y-0.5">
-            <div class="text-xs text-[var(--muted-foreground)]">Habitación asignada</div>
+        <div class="space-y-1.5">
+          <div class="text-xs text-[var(--muted-foreground)]">${extraRooms.length > 0 ? `Habitaciones asignadas (${1 + extraRooms.length})` : 'Habitación asignada'}</div>
+          <div class="flex items-center justify-between gap-2">
             ${room ? roomBadge(room) : `<span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-semibold border border-dashed border-[var(--border)] text-[var(--muted-foreground)]">Por seleccionar</span>`}
+            <span class="text-xs text-[var(--muted-foreground)]">${room ? `${guests}/${room.capacity} pers. · Des.: ${breakfastYes ? 'Sí' : 'No'}` : ''}</span>
           </div>
-          <span class="text-xs text-[var(--muted-foreground)]">${room ? `${escapeHtml(room.category)} (${guests}/${room.capacity} pers.)` : ''}</span>
+          ${extraRooms.map(er => {
+            const rm = ROOM_MAP[er.roomId];
+            return rm ? `
+              <div class="flex items-center justify-between gap-2">
+                ${roomBadge(rm)}
+                <span class="text-xs text-[var(--muted-foreground)]">${er.guests}/${rm.capacity} pers. · Des.: ${er.breakfastIncluded ? 'Sí' : 'No'}</span>
+              </div>` : '';
+          }).join('')}
+          ${totalBreakfastDaily > 0 ? `<div class="text-xs font-semibold" style="color: var(--success);">Desayunos por mañana: ${totalBreakfastDaily}</div>` : ''}
         </div>
         <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
           <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Responsable</span><span class="font-bold text-[var(--foreground)] text-right">${escapeHtml(name)}</span></div>
@@ -2424,6 +3006,7 @@
 
       const inDate = prefillCheckIn || todayYMD();
       const outDate = addDays(inDate, 2);
+      extraRooms = [];
       selectedRoomId = prefillRoom || '';
       const room = ROOM_MAP[selectedRoomId];
 
@@ -2454,6 +3037,7 @@
       if (!r) return;
       closeModal('modal-detail');
       editingId = r.id;
+      extraRooms = [];
       selectedRoomId = r.roomId;
 
       document.getElementById('field-id').value = r.id;
@@ -2548,6 +3132,7 @@
       openNewBookingForm();
       switchTab('agenda');
     });
+    document.getElementById('btn-add-extra-room').addEventListener('click', addExtraRoom);
     document.getElementById('btn-new-booking').addEventListener('click', () => openNewBookingForm());
 
     // Envío del formulario
@@ -2584,54 +3169,127 @@
         return;
       }
 
+      const activeExtras = editingId ? [] : extraRooms;
+      const allSlots = [
+        {
+          roomId: selectedRoomId,
+          guests,
+          breakfastIncluded: ((document.querySelector('input[name="breakfast"]:checked') || {}).value === 'si'),
+          ratePerNight: Math.max(0, Number(document.getElementById('field-rate').value) || 0)
+        },
+        ...activeExtras.map(er => ({
+          roomId: er.roomId,
+          guests: Math.round(Number(er.guests) || 1),
+          breakfastIncluded: Boolean(er.breakfastIncluded),
+          ratePerNight: Math.max(0, Number(er.ratePerNight) || 0)
+        }))
+      ];
+
+      // Validar habitaciones duplicadas, capacidad y cruces en todas las habitaciones del grupo
+      const seenRooms = new Set();
+      for (const slot of allSlots) {
+        if (!slot.roomId || !ROOM_MAP[slot.roomId]) {
+          showToast('Selecciona una habitación válida en cada espacio adicional.');
+          return;
+        }
+        if (seenRooms.has(slot.roomId)) {
+          showToast(`La habitación ${ROOM_MAP[slot.roomId].name} está repetida en la misma reserva.`);
+          return;
+        }
+        seenRooms.add(slot.roomId);
+        const rm = ROOM_MAP[slot.roomId];
+        if (slot.guests < 1 || slot.guests > rm.capacity) {
+          showToast(`La habitación ${rm.name} permite máximo ${rm.capacity} personas.`);
+          return;
+        }
+        if (status !== 'Cancelada') {
+          const cf = findConflicts(slot.roomId, checkIn, checkOut, editingId);
+          if (cf.length > 0) {
+            showToast(`La habitación ${rm.name} ya está ocupada en esas fechas.`);
+            return;
+          }
+        }
+      }
+
       const deposit = Math.max(0, Number(document.getElementById('field-deposit').value) || 0);
       const balancePaid = Math.max(0, Number(document.getElementById('field-balancePaid').value) || 0);
       const pending = Math.max(0, Number(document.getElementById('field-pending').value) || 0);
       const total = Math.max(deposit + balancePaid + pending, Number(document.getElementById('field-total').value) || 0);
-      const ratePerNight = Math.max(0, Number(document.getElementById('field-rate').value) || (nights > 0 ? +(total / nights).toFixed(2) : 0));
       const existingRec = editingId ? state.reservations.find(r => r.id === editingId) : null;
+      const guestName = document.getElementById('field-guestName').value.trim();
+      const cedula = document.getElementById('field-cedula').value.trim();
+      const phone = document.getElementById('field-phone').value.trim();
+      const origin = document.getElementById('field-origin').value.trim();
+      const transport = (document.querySelector('input[name="transport"]:checked') || {}).value || 'Carro';
+      const notes = document.getElementById('field-notes').value.trim();
 
-      const record = {
-        id: editingId || uid(),
-        roomId: selectedRoomId,
-        guests,
-        guestName: document.getElementById('field-guestName').value.trim(),
-        cedula: document.getElementById('field-cedula').value.trim(),
-        phone: document.getElementById('field-phone').value.trim(),
-        origin: document.getElementById('field-origin').value.trim(),
-        transport: (document.querySelector('input[name="transport"]:checked') || {}).value || 'Carro',
-        breakfastIncluded: ((document.querySelector('input[name="breakfast"]:checked') || {}).value === 'si'),
-        checkIn,
-        checkOut,
-        ratePerNight,
-        total,
-        deposit,
-        balancePaid,
-        balancePaidAt: balancePaid > 0 ? (existingRec?.balancePaidAt || todayYMD()) : null,
-        pending,
-        status,
-        notes: document.getElementById('field-notes').value.trim(),
-        createdAt: existingRec?.createdAt || new Date().toISOString()
-      };
-
+      let firstSavedId = null;
       let nextList;
+
       if (editingId) {
+        const ratePerNight = Math.max(0, Number(document.getElementById('field-rate').value) || (nights > 0 ? +(total / nights).toFixed(2) : 0));
+        const record = {
+          id: editingId,
+          groupId: existingRec?.groupId || null,
+          roomId: selectedRoomId,
+          guests,
+          guestName, cedula, phone, origin, transport,
+          breakfastIncluded: allSlots[0].breakfastIncluded,
+          checkIn, checkOut, ratePerNight, total, deposit, balancePaid,
+          balancePaidAt: balancePaid > 0 ? (existingRec?.balancePaidAt || todayYMD()) : null,
+          pending, status, notes,
+          createdAt: existingRec?.createdAt || new Date().toISOString()
+        };
+        firstSavedId = record.id;
         nextList = state.reservations.map(r => r.id === editingId ? record : r);
       } else {
-        nextList = [...state.reservations, record];
+        const groupId = allSlots.length > 1 ? ('g_' + uid()) : null;
+        const weights = allSlots.map(s => (s.ratePerNight > 0 ? s.ratePerNight * nights : 1));
+        const totals = splitAmountProportionally(total, weights);
+        const deposits = splitAmountProportionally(deposit, weights);
+        const balances = splitAmountProportionally(balancePaid, weights);
+        const pendings = splitAmountProportionally(pending, weights);
+        const nowIso = new Date().toISOString();
+
+        const created = allSlots.map((slot, i) => ({
+          id: uid() + '_' + i,
+          groupId,
+          roomId: slot.roomId,
+          guests: slot.guests,
+          guestName, cedula, phone, origin, transport,
+          breakfastIncluded: slot.breakfastIncluded,
+          checkIn, checkOut,
+          ratePerNight: slot.ratePerNight || (nights > 0 ? +(totals[i] / nights).toFixed(2) : 0),
+          total: totals[i],
+          deposit: deposits[i],
+          balancePaid: balances[i],
+          balancePaidAt: balances[i] > 0 ? todayYMD() : null,
+          pending: pendings[i],
+          status, notes,
+          createdAt: nowIso
+        }));
+        firstSavedId = created[0].id;
+        nextList = [...state.reservations, ...created];
       }
 
       saveState({ ...state, reservations: nextList });
       const wasEdit = !!editingId;
+      const savedCount = allSlots.length;
       editingId = null;
+      extraRooms = [];
       document.getElementById('tab-label-form').textContent = 'Ingresar reserva';
 
-      // Centrar agenda cerca de la fecha reservada
-      calStart = addDays(record.checkIn, -1);
+      calStart = addDays(checkIn, -1);
       renderAll();
       switchTab('agenda');
-      showToast(wasEdit ? `Actualizada · Habitación asignada: ${ROOM_MAP[record.roomId].name}` : `Reserva guardada · Habitación asignada: ${ROOM_MAP[record.roomId].name}`);
-      openDetailModal(record.id);
+      if (wasEdit) {
+        showToast(`Actualizada · Habitación asignada: ${ROOM_MAP[selectedRoomId].name}`);
+      } else if (savedCount > 1) {
+        showToast(`Reserva grupal guardada · ${savedCount} habitaciones para ${guestName}`);
+      } else {
+        showToast(`Reserva guardada · Habitación asignada: ${ROOM_MAP[selectedRoomId].name}`);
+      }
+      openDetailModal(firstSavedId);
     });
 
     // =========================================================================
@@ -2679,6 +3337,7 @@
           <div class="space-y-1.5">
             <div class="flex flex-wrap items-center gap-1.5">
               ${roomBadge(room)}
+              ${groupBadge(r)}
               ${statusBadge(r.status)}
             </div>
             <h2 class="text-base font-bold text-[var(--foreground)]">${escapeHtml(r.guestName)}</h2>
@@ -2736,6 +3395,34 @@
           </div>
         </div>
 
+        ${(() => {
+          const grp = r.groupId ? getGroupReservations(r.groupId) : [];
+          if (grp.length < 2) return '';
+          const gDep = grp.reduce((a, x) => a + (Number(x.deposit) || 0), 0);
+          const gBal = grp.reduce((a, x) => a + getBalancePaid(x), 0);
+          const gPen = grp.reduce((a, x) => a + Math.max(0, Number(x.pending) || 0), 0);
+          const gGuests = grp.reduce((a, x) => a + getGuestsCount(x), 0);
+          return `
+            <div class="rounded-xl p-3 border space-y-2 text-xs" style="border-color: var(--primary); background: var(--background);">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <strong class="text-[var(--foreground)]">Grupo de ${escapeHtml(r.guestName)} (${grp.length} habitaciones · ${gGuests} pers.)</strong>
+                <button type="button" onclick="copyGroupWhatsApp('${r.groupId}')" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">Copiar grupo (WhatsApp)</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${grp.map(gm => {
+                  const grm = ROOM_MAP[gm.roomId];
+                  return `<button type="button" onclick="openDetailModal('${gm.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-full border" style="background:${grm.dot}; border-color:${grm.border};"></span>
+                    <strong>${escapeHtml(grm.name)}</strong> (${getGuestsCount(gm)}p · Des.: ${breakfastLabel(gm)})
+                  </button>`;
+                }).join('')}
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)] tabular-nums">
+                <span>Reservó: <strong>${fmtMoney(gDep)}</strong> · Rest.: <strong style="color: var(--success);">${fmtMoney(gBal)}</strong> · Pend.: <strong style="color: ${gPen > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(gPen)}</strong></span>
+                ${gPen > 0 ? `<button type="button" onclick="markGroupPaid('${r.groupId}')" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer" style="background: #4ade80; color: #052e16;">Pagar todo el grupo</button>` : ''}
+              </div>
+            </div>`;
+        })()}
         ${r.notes ? `<div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] text-xs"><div class="text-[var(--muted-foreground)] font-semibold mb-1">Observaciones</div><p class="text-[var(--foreground)] whitespace-pre-wrap">${escapeHtml(r.notes)}</p></div>` : ''}
 
         <!-- Acciones rápidas de estado y pago -->
@@ -2820,6 +3507,53 @@
       }
     }
 
+    async function copyGroupWhatsApp(groupId) {
+      const grp = getGroupReservations(groupId);
+      if (grp.length === 0) return;
+      const first = grp[0];
+      const nights = diffNights(first.checkIn, first.checkOut);
+      const totalDep = grp.reduce((a, x) => a + (Number(x.deposit) || 0), 0);
+      const totalBal = grp.reduce((a, x) => a + getBalancePaid(x), 0);
+      const totalPen = grp.reduce((a, x) => a + Math.max(0, Number(x.pending) || 0), 0);
+      const totalStay = grp.reduce((a, x) => a + (Number(x.total) || (getTotalPaid(x) + (Number(x.pending) || 0))), 0);
+      const lines = [
+        `*POSADA EXÓTICA · CHORONÍ*`,
+        `Comprobante de reservación grupal (${grp.length} habitaciones)`,
+        ``,
+        `• *Responsable:* ${first.guestName}`,
+        `• *Cédula:* ${first.cedula}`,
+        `• *Procedencia:* ${first.origin}`,
+        `• *Transporte:* ${first.transport}`,
+        `• *Entrada:* ${formatFullDateWithDay(first.checkIn)}`,
+        `• *Salida:* ${formatFullDateWithDay(first.checkOut)}`,
+        `• *Noches:* ${nights}`,
+        ``,
+        `*Habitaciones asignadas:*`,
+        ...grp.map(gm => {
+          const rm = ROOM_MAP[gm.roomId];
+          return `  - *${rm.name}* (${rm.category}) · ${getGuestsCount(gm)} pers. · Desayuno: ${breakfastLabel(gm)}`;
+        }),
+        ``,
+        `• *Total estadía:* ${fmtMoney(totalStay)}`,
+        `• *Monto reservado:* ${fmtMoney(totalDep)}`,
+        totalBal > 0 ? `• *Restante cancelado:* ${fmtMoney(totalBal)}` : null,
+        `• *Pendiente por cancelar:* ${fmtMoney(totalPen)}`,
+        first.notes ? `• *Observaciones:* ${first.notes}` : null
+      ].filter(Boolean).join('\n');
+      try {
+        await navigator.clipboard.writeText(lines);
+        showToast('Resumen del grupo copiado para WhatsApp');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = lines;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Resumen del grupo copiado');
+      }
+    }
+
     async function copyWhatsApp(id) {
       const r = state.reservations.find(x => x.id === id);
       if (!r) return;
@@ -2849,7 +3583,7 @@
 
     document.getElementById('btn-export-csv').addEventListener('click', () => {
       const headers = [
-        'Habitación asignada', 'Categoría', 'Personas', 'Máx. hab.', 'Responsable', 'Cédula', 'Teléfono', 'Procedencia',
+        'Habitación asignada', 'Grupo', 'Categoría', 'Personas', 'Máx. hab.', 'Responsable', 'Cédula', 'Teléfono', 'Procedencia',
         'Transporte', 'Desayuno incluido', 'Día entrada', 'Fecha entrada', 'Día salida', 'Fecha salida',
         'Noches', 'Tarifa/noche', 'Total estadía', 'Monto reservado', 'Restante cancelado', 'Total cobrado', 'Pendiente', 'Control interno (€)', 'Estado', 'Observaciones'
       ];
@@ -2863,7 +3597,7 @@
           const nights = diffNights(r.checkIn, r.checkOut);
           const guests = getGuestsCount(r);
           return [
-            room.name, room.category, guests, room.capacity, r.guestName, r.cedula, r.phone || '', r.origin,
+            room.name, r.groupId ? `Grupo (${getGroupReservations(r.groupId).length} hab.)` : '', room.category, guests, room.capacity, r.guestName, r.cedula, r.phone || '', r.origin,
             r.transport, breakfastLabel(r), dIn ? WEEKDAYS_FULL[dIn.getDay()] : '', r.checkIn,
             dOut ? WEEKDAYS_FULL[dOut.getDay()] : '', r.checkOut,
             nights, r.ratePerNight ?? '', r.total ?? '',

@@ -10,6 +10,8 @@ Aplicación web instalable (PWA) para llevar el control de las 10 habitaciones i
 - **Cuádruple (1 · máx. 4 personas):** Roja.
 
 ## Funciones principales
+- **Reservas de varias habitaciones (grupo):** Una misma persona responsable puede reservar múltiples habitaciones en una sola operación (con personas, desayuno y tarifa individual por habitación y reparto proporcional automático del pago).
+- **Calendario de desayunos:** Vista dedicada por habitación y día indicando exactamente cuántos desayunos corresponden (por número de personas), fila de **TOTAL / DÍA** y lista diaria lista para enviar a cocina por WhatsApp.
 - **Control interno (€):** Calcula **3 € por persona por noche** (cuota editable) dentro de cualquier rango de fechas seleccionado.
 - **Notificación de llegadas de hoy:** Alerta automática cuando llega un huésped y aún tiene saldo pendiente, con botón directo **«Marcar como pagado»**.
 - **Ingresos por rango de fechas:** Separados en **Monto reservado**, **Restante cancelado** y **Total generado** (suma de ambos).
