@@ -615,18 +615,18 @@
             <div id="nights-pill" class="hidden text-xs px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] inline-flex items-center gap-2"></div>
           </div>
 
-          <!-- PASO 2: HABITACIÓN ASIGNADA POR COLOR -->
+          <!-- PASO 2: HABITACIONES ASIGNADAS POR COLOR -->
           <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Habitación asignada (por color) *</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Habitaciones asignadas (por color) *</h3>
               <span id="selected-room-label" class="text-xs font-semibold text-[var(--foreground)]"></span>
             </div>
             <div class="space-y-1">
-              <label for="field-room" class="block text-xs font-semibold text-[var(--foreground)]">¿Qué habitación le asignas a esta reserva? *</label>
+              <label for="field-room" class="block text-xs font-semibold text-[var(--foreground)]">Habitación principal * <span class="font-normal text-[var(--muted-foreground)]">(o toca varias disponibles abajo)</span></label>
               <select id="field-room" required
                 class="w-full px-3 py-2 rounded-lg text-sm font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
               </select>
-              <p class="text-xs text-[var(--muted-foreground)]">Elige en la lista o toca el color de la habitación aquí abajo. El estado se actualiza según las fechas elegidas.</p>
+              <p class="text-xs text-[var(--muted-foreground)]">Toca <strong>una o varias habitaciones disponibles</strong> aquí abajo para seleccionarlas juntas en la misma reserva. Las ocupadas aparecen marcadas con ⚠.</p>
             </div>
             <div id="room-picker" class="space-y-3"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -2572,18 +2572,23 @@
       const checkOut = document.getElementById('field-checkOut').value;
       const picker = document.getElementById('room-picker');
       const selectEl = document.getElementById('field-room');
+      const extraIds = new Set(extraRooms.map(er => er.roomId).filter(Boolean));
+      const allSelectedIds = new Set(getAllFormRoomIds());
 
-      // Sincronizar lista desplegable "Habitación asignada"
+      // Sincronizar lista desplegable "Habitación principal"
       if (selectEl) {
-        let optHtml = `<option value="">— Selecciona la habitación a asignar —</option>`;
+        let optHtml = `<option value="">— Selecciona la habitación principal —</option>`;
         CATEGORIES.forEach(cat => {
           optHtml += `<optgroup label="${escapeHtml(CATEGORY_TITLES[cat])}">`;
           ROOMS.filter(r => r.category === cat).forEach(room => {
             const busy = findConflicts(room.id, checkIn, checkOut, editingId).length > 0;
-            const statusText = (checkIn && checkOut && checkOut > checkIn)
-              ? (busy ? ' · Ocupada en esas fechas' : ' · Disponible')
-              : '';
-            optHtml += `<option value="${room.id}" ${selectedRoomId === room.id ? 'selected' : ''}>${escapeHtml(room.name)} (${escapeHtml(room.category)} · ${room.capacity} pers.)${statusText}</option>`;
+            const inExtras = !editingId && extraIds.has(room.id);
+            const statusText = inExtras
+              ? ' · Ya añadida al grupo'
+              : ((checkIn && checkOut && checkOut > checkIn)
+                ? (busy ? ' · Ocupada en esas fechas' : ' · Disponible')
+                : '');
+            optHtml += `<option value="${room.id}" ${selectedRoomId === room.id ? 'selected' : ''} ${inExtras ? 'disabled' : ''}>${escapeHtml(room.name)} (${escapeHtml(room.category)} · ${room.capacity} pers.)${statusText}</option>`;
           });
           optHtml += `</optgroup>`;
         });
@@ -2598,18 +2603,21 @@
             <div class="text-xs text-[var(--muted-foreground)] font-medium">${escapeHtml(CATEGORY_TITLES[cat])}</div>
             <div class="flex flex-wrap gap-2">
               ${rooms.map(room => {
-                const selected = selectedRoomId === room.id;
+                const selected = allSelectedIds.has(room.id);
                 const conflicts = findConflicts(room.id, checkIn, checkOut, editingId);
                 const busy = conflicts.length > 0;
+                const isDisabledMulti = !editingId && busy && !selected;
                 return `
                   <button type="button" data-pick-room="${room.id}"
-                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border-2 transition cursor-pointer ${busy ? 'opacity-65' : ''}"
+                    aria-pressed="${selected ? 'true' : 'false'}"
+                    title="${busy ? `Ocupada en esas fechas por ${escapeHtml(conflicts[0].guestName)}` : (selected ? 'Clic para quitar de esta reserva' : 'Clic para agregar a esta reserva')}"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border-2 transition ${isDisabledMulti ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
                     style="${selected
                       ? `background:${room.bg}; color:${room.fg}; border-color:var(--foreground);`
                       : `background:var(--background); color:var(--foreground); border-color:var(--border);`}">
                     <span class="w-3 h-3 rounded-full border shrink-0" style="background:${room.dot}; border-color:${selected ? 'rgba(0,0,0,0.35)' : room.border};"></span>
                     <span>${escapeHtml(room.name)}</span>
-                    ${busy ? `<span class="text-xs" title="Ocupada en esas fechas">⚠</span>` : ''}
+                    ${selected ? `<span class="text-xs font-bold leading-none" aria-hidden="true">✓</span>` : (busy ? `<span class="text-xs" aria-hidden="true">⚠</span>` : '')}
                   </button>`;
               }).join('')}
             </div>
@@ -2618,20 +2626,88 @@
 
       picker.querySelectorAll('[data-pick-room]').forEach(btn => {
         btn.addEventListener('click', () => {
-          selectedRoomId = btn.dataset.pickRoom;
+          const rid = btn.dataset.pickRoom;
+          const room = ROOM_MAP[rid];
+          if (!room) return;
           const autoCalc = document.getElementById('field-autoCalc').checked;
-          if (autoCalc && ROOM_MAP[selectedRoomId]) {
-            document.getElementById('field-rate').value = state.settings.rates[ROOM_MAP[selectedRoomId].category] ?? 0;
+
+          // En modo edición individual, mantener selección simple
+          if (editingId) {
+            selectedRoomId = rid;
+            if (autoCalc) {
+              document.getElementById('field-rate').value = state.settings.rates[room.category] ?? 0;
+            }
+            renderRoomPicker();
+            updateFormDerived();
+            return;
+          }
+
+          // En nueva reserva: selección múltiple directa tocando habitaciones disponibles
+          if (rid === selectedRoomId) {
+            // Quitar principal; si hay habitaciones adicionales, promover la primera
+            if (extraRooms.length > 0) {
+              const promoted = extraRooms.shift();
+              selectedRoomId = promoted.roomId;
+              if (autoCalc) {
+                document.getElementById('field-rate').value = promoted.ratePerNight ?? (state.settings.rates[ROOM_MAP[promoted.roomId].category] ?? 0);
+              }
+              const bfInput = document.querySelector(`input[name="breakfast"][value="${promoted.breakfastIncluded ? 'si' : 'no'}"]`);
+              if (bfInput) bfInput.checked = true;
+              renderRoomPicker();
+              syncGuestsSelect(promoted.guests);
+            } else {
+              selectedRoomId = '';
+              if (autoCalc) document.getElementById('field-rate').value = '';
+              renderRoomPicker();
+            }
+            updateFormDerived();
+            return;
+          }
+
+          const existingExtraIdx = extraRooms.findIndex(er => er.roomId === rid);
+          if (existingExtraIdx >= 0) {
+            extraRooms.splice(existingExtraIdx, 1);
+            renderRoomPicker();
+            updateFormDerived();
+            return;
+          }
+
+          // Validar disponibilidad antes de añadir
+          const conflicts = findConflicts(rid, checkIn, checkOut, null);
+          if (conflicts.length > 0) {
+            showToast(`La habitación ${room.name} está ocupada en esas fechas por ${conflicts[0].guestName}.`);
+            return;
+          }
+
+          if (!selectedRoomId) {
+            selectedRoomId = rid;
+            if (autoCalc) {
+              document.getElementById('field-rate').value = state.settings.rates[room.category] ?? 0;
+            }
+          } else {
+            extraRooms.push({
+              id: 'er_' + uid(),
+              roomId: rid,
+              guests: room.capacity,
+              breakfastIncluded: ((document.querySelector('input[name="breakfast"]:checked') || {}).value === 'si'),
+              ratePerNight: state.settings.rates[room.category] ?? 0
+            });
           }
           renderRoomPicker();
           updateFormDerived();
         });
       });
 
-      const curRoom = ROOM_MAP[selectedRoomId];
-      document.getElementById('selected-room-label').textContent = curRoom
-        ? `Asignada: ${curRoom.name} (${curRoom.category} · máx. ${curRoom.capacity} pers.)`
-        : 'Sin asignar todavía';
+      const selectedList = getAllFormRoomIds().map(id => ROOM_MAP[id]).filter(Boolean);
+      const labelEl = document.getElementById('selected-room-label');
+      if (selectedList.length === 0) {
+        labelEl.textContent = 'Sin asignar todavía';
+      } else if (selectedList.length === 1) {
+        const curRoom = selectedList[0];
+        labelEl.textContent = `1 asignada: ${curRoom.name} (${curRoom.category} · máx. ${curRoom.capacity} pers.)`;
+      } else {
+        labelEl.textContent = `${selectedList.length} asignadas: ${selectedList.map(r => r.name).join(', ')}`;
+      }
       syncGuestsSelect();
       renderExtraRooms();
     }
