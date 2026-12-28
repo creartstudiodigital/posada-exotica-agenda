@@ -271,6 +271,7 @@
                 <th class="py-2.5 px-3 font-semibold">Entrada (día y fecha)</th>
                 <th class="py-2.5 px-3 font-semibold">Salida (día y fecha)</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Pers.</th>
+                <th class="py-2.5 px-3 font-semibold">Desayuno</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Noches</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Reservó</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Rest. cancelado</th>
@@ -551,6 +552,23 @@
               <div class="rounded-xl px-3 py-2 bg-[var(--background)] border border-[var(--border)] flex flex-col justify-center">
                 <span class="text-xs text-[var(--muted-foreground)]">Control interno estimado (€3 / pers. / noche)</span>
                 <span id="preview-internal-fee" class="text-sm font-bold tabular-nums text-[var(--foreground)] mt-0.5">—</span>
+              </div>
+            </div>
+            <div class="space-y-1.5 pt-1">
+              <span class="block text-xs font-semibold text-[var(--foreground)]">¿Con desayuno incluido? *</span>
+              <div class="grid grid-cols-2 gap-2 max-w-xs" id="breakfast-group">
+                <label class="breakfast-option cursor-pointer">
+                  <input type="radio" name="breakfast" value="si" class="sr-only" />
+                  <div class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition">
+                    Sí, incluido
+                  </div>
+                </label>
+                <label class="breakfast-option cursor-pointer">
+                  <input type="radio" name="breakfast" value="no" class="sr-only" checked />
+                  <div class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition">
+                    No incluido
+                  </div>
+                </label>
               </div>
             </div>
             <div id="conflict-alert" class="hidden rounded-xl border p-3 text-xs space-y-2"></div>
@@ -893,6 +911,14 @@
       return Math.max(0, Number(r.deposit) || 0) + getBalancePaid(r);
     }
 
+    function hasBreakfast(r) {
+      return Boolean(r && r.breakfastIncluded);
+    }
+
+    function breakfastLabel(r) {
+      return hasBreakfast(r) ? 'Sí' : 'No';
+    }
+
     function nightsInDateRange(checkIn, checkOut, fromYMD, toYMD) {
       if (!checkIn || !checkOut || !fromYMD || !toYMD || checkOut <= checkIn || toYMD < fromYMD) return 0;
       const rangeEndExcl = addDays(toYMD, 1);
@@ -938,6 +964,7 @@
           pending: 95,
           status: 'Confirmada',
           notes: 'Llegan tipo 3:00 pm. Solicitan estacionamiento.',
+          breakfastIncluded: true,
           createdAt: new Date().toISOString()
         },
         {
@@ -958,6 +985,7 @@
           pending: 0,
           status: 'Confirmada',
           notes: 'Aniversario. Pagó completo por pago móvil.',
+          breakfastIncluded: true,
           createdAt: new Date().toISOString()
         },
         {
@@ -978,6 +1006,7 @@
           pending: 130,
           status: 'Confirmada',
           notes: 'Viajan en moto de alta cilindrada, piden espacio techado.',
+          breakfastIncluded: false,
           createdAt: new Date().toISOString()
         },
         {
@@ -998,6 +1027,7 @@
           pending: 120,
           status: 'Check-in',
           notes: '2 adultos y 1 niña de 8 años.',
+          breakfastIncluded: true,
           createdAt: new Date().toISOString()
         },
         {
@@ -1018,6 +1048,7 @@
           pending: 230,
           status: 'Confirmada',
           notes: 'Grupo de 4 amigos. Llegan en taxi desde el terminal de Maracay.',
+          breakfastIncluded: false,
           createdAt: new Date().toISOString()
         },
         {
@@ -1038,6 +1069,7 @@
           pending: 195,
           status: 'Pendiente',
           notes: 'Pendiente por confirmar transferencia antes del viernes.',
+          breakfastIncluded: false,
           createdAt: new Date().toISOString()
         }
       ];
@@ -1628,6 +1660,9 @@
               <div class="font-medium text-[var(--foreground)] capitalize">${escapeHtml(formatShortDateWithDay(r.checkOut))}</div>
             </td>
             <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold">${getGuestsCount(r)}/${room.capacity}</td>
+            <td class="py-2.5 px-3 align-top whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--background)]" style="color: ${hasBreakfast(r) ? 'var(--success)' : 'var(--muted-foreground)'};">${breakfastLabel(r)}</span>
+            </td>
             <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold">${nights}</td>
             <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold text-[var(--foreground)]">${fmtMoney(r.deposit)}</td>
             <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold" style="color: var(--success);">${fmtMoney(getBalancePaid(r))}</td>
@@ -1654,7 +1689,7 @@
                   ${statusBadge(r.status)}
                 </div>
                 <h3 class="text-sm font-bold text-[var(--foreground)] mt-1.5">${escapeHtml(r.guestName)}</h3>
-                <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(r.cedula)} · ${escapeHtml(r.origin)} · ${escapeHtml(r.transport)}</p>
+                <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(r.cedula)} · ${escapeHtml(r.origin)} · ${escapeHtml(r.transport)} · Desayuno: <strong style="color: ${hasBreakfast(r) ? 'var(--success)' : 'var(--muted-foreground)'};">${breakfastLabel(r)}</strong></p>
               </div>
               <span class="text-xs font-bold tabular-nums px-2 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] shrink-0">${getGuestsCount(r)} pers. · ${nights}n</span>
             </div>
@@ -2199,6 +2234,18 @@
       capText.textContent = `${room.category}: máximo ${room.capacity} personas permitidas.`;
     }
 
+    function updateBreakfastStyles() {
+      document.querySelectorAll('.breakfast-option').forEach(label => {
+        const input = label.querySelector('input');
+        const box = label.querySelector('div');
+        if (input.checked) {
+          box.className = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
+        } else {
+          box.className = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]';
+        }
+      });
+    }
+
     function updateTransportStyles() {
       document.querySelectorAll('.transport-option').forEach(label => {
         const input = label.querySelector('input');
@@ -2209,6 +2256,7 @@
           box.className = 'flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]';
         }
       });
+      updateBreakfastStyles();
     }
 
     function updateFormDerived(source = '') {
@@ -2317,6 +2365,7 @@
       const cedula = document.getElementById('field-cedula').value.trim() || '—';
       const origin = document.getElementById('field-origin').value.trim() || '—';
       const transport = (document.querySelector('input[name="transport"]:checked') || {}).value || 'Carro';
+      const breakfastYes = ((document.querySelector('input[name="breakfast"]:checked') || {}).value === 'si');
       const checkIn = document.getElementById('field-checkIn').value;
       const checkOut = document.getElementById('field-checkOut').value;
       const nights = Math.max(0, diffNights(checkIn, checkOut));
@@ -2341,6 +2390,7 @@
           <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Cédula</span><span class="font-medium text-[var(--foreground)] tabular-nums">${escapeHtml(cedula)}</span></div>
           <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Procedencia</span><span class="font-medium text-[var(--foreground)] text-right">${escapeHtml(origin)}</span></div>
           <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Transporte</span><span class="font-semibold text-[var(--foreground)]">${escapeHtml(transport)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Desayuno incluido</span><span class="font-semibold" style="color: ${breakfastYes ? 'var(--success)' : 'var(--muted-foreground)'};">${breakfastYes ? 'Sí' : 'No'}</span></div>
         </div>
         <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
           <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Entrada</span><span class="font-semibold text-[var(--foreground)] capitalize text-right">${checkIn ? escapeHtml(formatShortDateWithDay(checkIn)) : '—'}</span></div>
@@ -2384,6 +2434,7 @@
       document.getElementById('field-phone').value = '';
       document.getElementById('field-origin').value = '';
       document.querySelector('input[name="transport"][value="Carro"]').checked = true;
+      document.querySelector('input[name="breakfast"][value="no"]').checked = true;
       document.getElementById('field-autoCalc').checked = true;
       document.getElementById('field-rate').value = room ? (state.settings.rates[room.category] ?? 0) : '';
       document.getElementById('field-total').value = '';
@@ -2419,6 +2470,8 @@
       document.getElementById('field-origin').value = r.origin;
       const trInput = document.querySelector(`input[name="transport"][value="${r.transport}"]`);
       if (trInput) trInput.checked = true;
+      const bfInput = document.querySelector(`input[name="breakfast"][value="${hasBreakfast(r) ? 'si' : 'no'}"]`);
+      if (bfInput) bfInput.checked = true;
       document.getElementById('field-autoCalc').checked = false;
       document.getElementById('field-rate').value = r.ratePerNight ?? '';
       document.getElementById('field-total').value = r.total ?? (getTotalPaid(r) + (Number(r.pending) || 0));
@@ -2462,6 +2515,9 @@
       document.getElementById(id).addEventListener('change', () => updateFormDerived('pending'));
     });
     document.querySelectorAll('input[name="transport"]').forEach(radio => {
+      radio.addEventListener('change', () => updateFormDerived('pending'));
+    });
+    document.querySelectorAll('input[name="breakfast"]').forEach(radio => {
       radio.addEventListener('change', () => updateFormDerived('pending'));
     });
 
@@ -2544,6 +2600,7 @@
         phone: document.getElementById('field-phone').value.trim(),
         origin: document.getElementById('field-origin').value.trim(),
         transport: (document.querySelector('input[name="transport"]:checked') || {}).value || 'Carro',
+        breakfastIncluded: ((document.querySelector('input[name="breakfast"]:checked') || {}).value === 'si'),
         checkIn,
         checkOut,
         ratePerNight,
@@ -2592,6 +2649,7 @@
         `• *Cédula:* ${r.cedula}`,
         `• *Procedencia:* ${r.origin}`,
         `• *Transporte:* ${r.transport}`,
+        `• *Desayuno incluido:* ${breakfastLabel(r)}`,
         `• *Entrada:* ${formatFullDateWithDay(r.checkIn)}`,
         `• *Salida:* ${formatFullDateWithDay(r.checkOut)}`,
         `• *Noches:* ${nights}`,
@@ -2650,6 +2708,7 @@
           <div><span class="text-[var(--muted-foreground)]">Transporte:</span> <strong class="text-[var(--foreground)]">${escapeHtml(r.transport)}</strong></div>
           <div><span class="text-[var(--muted-foreground)]">Procedencia:</span> <strong class="text-[var(--foreground)]">${escapeHtml(r.origin)}</strong></div>
           <div><span class="text-[var(--muted-foreground)]">Teléfono:</span> <strong class="text-[var(--foreground)] tabular-nums">${escapeHtml(r.phone || '—')}</strong></div>
+          <div class="col-span-2"><span class="text-[var(--muted-foreground)]">Desayuno incluido:</span> <strong style="color: ${hasBreakfast(r) ? 'var(--success)' : 'var(--foreground)'};">${breakfastLabel(r)}</strong></div>
         </div>
 
         <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
@@ -2791,7 +2850,7 @@
     document.getElementById('btn-export-csv').addEventListener('click', () => {
       const headers = [
         'Habitación asignada', 'Categoría', 'Personas', 'Máx. hab.', 'Responsable', 'Cédula', 'Teléfono', 'Procedencia',
-        'Transporte', 'Día entrada', 'Fecha entrada', 'Día salida', 'Fecha salida',
+        'Transporte', 'Desayuno incluido', 'Día entrada', 'Fecha entrada', 'Día salida', 'Fecha salida',
         'Noches', 'Tarifa/noche', 'Total estadía', 'Monto reservado', 'Restante cancelado', 'Total cobrado', 'Pendiente', 'Control interno (€)', 'Estado', 'Observaciones'
       ];
       const feeRate = getInternalFeeRate();
@@ -2805,7 +2864,7 @@
           const guests = getGuestsCount(r);
           return [
             room.name, room.category, guests, room.capacity, r.guestName, r.cedula, r.phone || '', r.origin,
-            r.transport, dIn ? WEEKDAYS_FULL[dIn.getDay()] : '', r.checkIn,
+            r.transport, breakfastLabel(r), dIn ? WEEKDAYS_FULL[dIn.getDay()] : '', r.checkIn,
             dOut ? WEEKDAYS_FULL[dOut.getDay()] : '', r.checkOut,
             nights, r.ratePerNight ?? '', r.total ?? '',
             r.deposit ?? 0, getBalancePaid(r), getTotalPaid(r), r.pending ?? 0, +(guests * nights * feeRate).toFixed(2), r.status, r.notes || ''
