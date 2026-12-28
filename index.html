@@ -1057,7 +1057,8 @@
       demoBannerDismissed: false
     };
 
-    let state = loadState();
+    let state = null;
+    state = loadState();
     let activeTab = 'agenda';
     let calStart = addDays(todayYMD(), -1);
     let calSpan = 14;

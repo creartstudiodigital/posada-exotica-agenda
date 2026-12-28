@@ -1,4 +1,4 @@
-const CACHE_NAME = 'posada-exotica-v2';
+const CACHE_NAME = 'posada-exotica-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -26,24 +26,22 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Network-first para HTML/CSS/manifest (así los cambios llegan al instante),
+// con respaldo offline en caché cuando falle la señal en Choroní.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => cached || caches.match('./index.html'));
-
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
   );
 });
