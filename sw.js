@@ -1,4 +1,4 @@
-const CACHE_NAME = 'posada-exotica-v6';
+const CACHE_NAME = 'posada-exotica-v7';
 const ASSETS = [
   './',
   './index.html',

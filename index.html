@@ -483,6 +483,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 no-print">
+          <button type="button" data-range-preset="week" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">Esta semana (Lun–Dom)</button>
           <button type="button" data-range-preset="today" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Hoy</button>
           <button type="button" data-range-preset="7d" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Últimos 7 días</button>
           <button type="button" data-range-preset="month" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Este mes</button>
@@ -971,6 +972,15 @@
       return toYMD(new Date());
     }
 
+    function getCurrentWeekBounds(refYMD = todayYMD()) {
+      const d = parseYMD(refYMD);
+      const dow = d.getDay(); // 0=Dom, 1=Lun, ..., 6=Sáb
+      const diffToMonday = dow === 0 ? -6 : 1 - dow;
+      const monday = addDays(refYMD, diffToMonday);
+      const sunday = addDays(monday, 6);
+      return { monday, sunday };
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -1236,9 +1246,9 @@
     let selectedRoomId = '';
     let roomsCheckDate = todayYMD();
     let editingId = null;
-    const _now = new Date();
-    let internoFrom = toYMD(new Date(_now.getFullYear(), _now.getMonth(), 1));
-    let internoTo = toYMD(new Date(_now.getFullYear(), _now.getMonth() + 1, 0));
+    const _week = getCurrentWeekBounds();
+    let internoFrom = _week.monday;
+    let internoTo = _week.sunday;
     let incomeBasis = 'checkIn';
     let extraRooms = []; // [{ id, roomId, guests, breakfastIncluded, ratePerNight }]
     let bfStart = todayYMD();
@@ -1504,8 +1514,10 @@
       const occupiedCount = occupiedTodayRooms.size;
       const freeCount = ROOMS.length - occupiedCount;
       const upcomingCheckIns = active.filter(r => r.checkIn >= t && r.checkIn <= addDays(t, 7)).length;
-      const totalPending = active.reduce((acc, r) => acc + Math.max(0, Number(r.pending) || 0), 0);
-      const totalCollected = active.reduce((acc, r) => acc + getTotalPaid(r), 0);
+      const week = getCurrentWeekBounds(t);
+      const weekReservations = active.filter(r => r.checkIn >= week.monday && r.checkIn <= week.sunday);
+      const weekPending = weekReservations.reduce((acc, r) => acc + Math.max(0, Number(r.pending) || 0), 0);
+      const weekLabel = `${parseYMD(week.monday).getDate()} ${MONTHS_SHORT[parseYMD(week.monday).getMonth()]} – ${parseYMD(week.sunday).getDate()} ${MONTHS_SHORT[parseYMD(week.sunday).getMonth()]}`;
 
       const cards = [
         {
@@ -1527,10 +1539,10 @@
           dot: 'var(--chart-2)'
         },
         {
-          label: 'Pendiente por cobrar',
-          value: fmtMoney(totalPending),
-          sub: `Abonado: ${fmtMoney(totalCollected)}`,
-          dot: totalPending > 0 ? 'var(--warning)' : 'var(--success)'
+          label: 'Pendiente (Lun–Dom)',
+          value: fmtMoney(weekPending),
+          sub: `Semana ${weekLabel}`,
+          dot: weekPending > 0 ? 'var(--warning)' : 'var(--success)'
         }
       ];
 
@@ -2259,7 +2271,11 @@
     function applyInternoPreset(preset) {
       const t = todayYMD();
       const now = parseYMD(t);
-      if (preset === 'today') {
+      if (preset === 'week') {
+        const w = getCurrentWeekBounds(t);
+        internoFrom = w.monday;
+        internoTo = w.sunday;
+      } else if (preset === 'today') {
         internoFrom = t;
         internoTo = t;
       } else if (preset === '7d') {
