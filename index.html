@@ -121,6 +121,9 @@
       </div>
     </div>
 
+    <!-- ALERTA: LLEGADAS DE HOY PENDIENTES POR PAGAR -->
+    <div id="arrival-alert-banner" class="hidden no-print rounded-2xl border p-3.5 space-y-2.5 text-xs" style="border-color: var(--warning); background: var(--card);"></div>
+
     <!-- TARJETAS RESUMEN (KPIs) -->
     <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
 
@@ -140,6 +143,12 @@
         class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
         Habitaciones (10)
+      </button>
+      <button data-tab="interno" role="tab"
+        class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Control interno
+        <span id="tab-alert-interno" class="hidden inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold" style="background: var(--warning); color: #1c1917;"></span>
       </button>
       <button data-tab="formulario" role="tab"
         class="tab-btn whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
@@ -261,8 +270,10 @@
                 <th class="py-2.5 px-3 font-semibold">Procedencia / Transp.</th>
                 <th class="py-2.5 px-3 font-semibold">Entrada (día y fecha)</th>
                 <th class="py-2.5 px-3 font-semibold">Salida (día y fecha)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Pers.</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Noches</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Reservó</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Rest. cancelado</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Pendiente</th>
                 <th class="py-2.5 px-3 font-semibold">Estado</th>
                 <th class="py-2.5 px-3 font-semibold text-right no-print">Acciones</th>
@@ -349,6 +360,133 @@
     </section>
 
     <!-- =================================================== -->
+    <!-- VISTA 3B: CONTROL INTERNO (3€/p/n) E INGRESOS       -->
+    <!-- =================================================== -->
+    <section id="view-interno" class="hidden space-y-4">
+      <!-- Llegadas de hoy con pago pendiente -->
+      <div id="interno-arrivals-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5"></div>
+
+      <!-- Selector de rango de fechas compartido -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+          <div class="space-y-1">
+            <h2 class="text-base font-bold text-[var(--foreground)]">Control interno e ingresos por fecha</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Selecciona un rango de fechas para calcular el control interno (en €) y el resumen de ingresos separado.</p>
+          </div>
+          <div class="flex flex-wrap items-end gap-2">
+            <label class="space-y-1 text-xs">
+              <span class="block font-semibold text-[var(--muted-foreground)]">Desde</span>
+              <input id="interno-from" type="date"
+                class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+            <label class="space-y-1 text-xs">
+              <span class="block font-semibold text-[var(--muted-foreground)]">Hasta</span>
+              <input id="interno-to" type="date"
+                class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+            <button id="btn-export-interno-csv" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer no-print">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Exportar reporte CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 no-print">
+          <button type="button" data-range-preset="today" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Hoy</button>
+          <button type="button" data-range-preset="7d" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Últimos 7 días</button>
+          <button type="button" data-range-preset="month" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Este mes</button>
+          <button type="button" data-range-preset="prevMonth" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Mes anterior</button>
+          <button type="button" data-range-preset="year" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Este año</button>
+          <button type="button" data-range-preset="next30" class="range-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Próx. 30 días</button>
+        </div>
+      </div>
+
+      <!-- BLOQUE 1: CONTROL INTERNO (3€ / persona / noche) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <div>
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Control interno (por persona y noche)</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Calcula únicamente las noches ocupadas dentro del rango seleccionado.</p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)] no-print">
+            Cuota (€/pers./noche):
+            <input id="setting-internal-fee" type="number" min="0" step="0.5" value="3"
+              class="w-20 px-2 py-1 rounded-lg text-xs font-bold tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            <button id="btn-save-internal-fee" type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              Guardar
+            </button>
+          </label>
+        </div>
+
+        <div id="interno-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+        <div class="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 px-3 font-semibold">Habitación</th>
+                <th class="py-2 px-3 font-semibold">Responsable</th>
+                <th class="py-2 px-3 font-semibold">Estadía completa</th>
+                <th class="py-2 px-3 font-semibold text-right">Personas</th>
+                <th class="py-2 px-3 font-semibold text-right">Noches en rango</th>
+                <th class="py-2 px-3 font-semibold text-right">Cálculo</th>
+                <th class="py-2 px-3 font-semibold text-right">Total (€)</th>
+              </tr>
+            </thead>
+            <tbody id="interno-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+        <div id="interno-cards" class="md:hidden space-y-2"></div>
+        <div id="interno-empty" class="hidden py-6 text-center text-xs text-[var(--muted-foreground)]">
+          No hay noches ocupadas dentro de este rango de fechas.
+        </div>
+      </div>
+
+      <!-- BLOQUE 2: INGRESOS SEPARADOS POR RANGO DE FECHAS -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <div>
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Ingresos generados en el rango</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Separados en: <strong>Monto reservado</strong> + <strong>Restante cancelado</strong> = <strong>Total</strong>.</p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            Filtrar por:
+            <select id="income-basis" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="checkIn">Fecha de entrada</option>
+              <option value="checkOut">Fecha de salida</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="income-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <div class="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 px-3 font-semibold">Habitación</th>
+                <th class="py-2 px-3 font-semibold">Responsable</th>
+                <th class="py-2 px-3 font-semibold">Entrada</th>
+                <th class="py-2 px-3 font-semibold text-right">Monto reservado</th>
+                <th class="py-2 px-3 font-semibold text-right">Restante cancelado</th>
+                <th class="py-2 px-3 font-semibold text-right">Total generado</th>
+                <th class="py-2 px-3 font-semibold text-right">Pendiente</th>
+                <th class="py-2 px-3 font-semibold text-right no-print">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="income-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+        <div id="income-cards" class="md:hidden space-y-2"></div>
+        <div id="income-empty" class="hidden py-6 text-center text-xs text-[var(--muted-foreground)]">
+          No hay reservaciones cuya fecha coincida con este rango.
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
     <!-- VISTA 4: FORMULARIO PARA INGRESAR / EDITAR RESERVA  -->
     <!-- =================================================== -->
     <section id="view-formulario" class="hidden">
@@ -401,6 +539,20 @@
               <p class="text-xs text-[var(--muted-foreground)]">Elige en la lista o toca el color de la habitación aquí abajo. El estado se actualiza según las fechas elegidas.</p>
             </div>
             <div id="room-picker" class="space-y-3"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="space-y-1">
+                <label for="field-guests" class="block text-xs font-semibold text-[var(--foreground)]">Cantidad de personas que se hospedan *</label>
+                <select id="field-guests" required
+                  class="w-full px-3 py-2 rounded-lg text-sm font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="">Primero elige una habitación</option>
+                </select>
+                <p id="preview-capacity" class="text-xs text-[var(--muted-foreground)]"></p>
+              </div>
+              <div class="rounded-xl px-3 py-2 bg-[var(--background)] border border-[var(--border)] flex flex-col justify-center">
+                <span class="text-xs text-[var(--muted-foreground)]">Control interno estimado (€3 / pers. / noche)</span>
+                <span id="preview-internal-fee" class="text-sm font-bold tabular-nums text-[var(--foreground)] mt-0.5">—</span>
+              </div>
+            </div>
             <div id="conflict-alert" class="hidden rounded-xl border p-3 text-xs space-y-2"></div>
           </div>
 
@@ -491,9 +643,9 @@
                 Marcar como pagado completo
               </button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div class="space-y-1">
-                <label for="field-rate" class="block text-xs font-semibold text-[var(--foreground)]">Tarifa por noche (<span class="currency-symbol">$</span>)</label>
+                <label for="field-rate" class="block text-xs font-semibold text-[var(--foreground)]">Tarifa/noche (<span class="currency-symbol">$</span>)</label>
                 <input id="field-rate" type="number" min="0" step="0.01" placeholder="0"
                   class="w-full px-3 py-2 rounded-lg text-sm tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               </div>
@@ -508,14 +660,19 @@
                   class="w-full px-3 py-2 rounded-lg text-sm tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               </div>
               <div class="space-y-1">
-                <label for="field-pending" class="block text-xs font-semibold text-[var(--foreground)]">Pendiente por cancelar (<span class="currency-symbol">$</span>) *</label>
+                <label for="field-balancePaid" class="block text-xs font-semibold text-[var(--foreground)]">Restante cancelado (<span class="currency-symbol">$</span>)</label>
+                <input id="field-balancePaid" type="number" min="0" step="0.01" placeholder="0"
+                  class="w-full px-3 py-2 rounded-lg text-sm tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div class="space-y-1">
+                <label for="field-pending" class="block text-xs font-semibold text-[var(--foreground)]">Pendiente (<span class="currency-symbol">$</span>) *</label>
                 <input id="field-pending" type="number" min="0" step="0.01" required placeholder="0"
                   class="w-full px-3 py-2 rounded-lg text-sm tabular-nums font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               </div>
             </div>
             <label class="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
               <input id="field-autoCalc" type="checkbox" checked class="accent-[var(--primary)]" />
-              Calcular automáticamente total (noches × tarifa) y saldo pendiente (total − reservó)
+              Calcular automáticamente total (noches × tarifa) y saldo pendiente (total − reservó − restante cancelado)
             </label>
           </div>
 
@@ -709,6 +866,50 @@
       return cur === 'Bs.' ? `Bs. ${formatted}` : `${cur}${formatted}`;
     }
 
+    function fmtEuro(val) {
+      const n = Number(val) || 0;
+      const formatted = n.toLocaleString('es-VE', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+      return `€${formatted}`;
+    }
+
+    function getInternalFeeRate() {
+      const v = Number(state.settings.internalFeePerPersonNight);
+      return Number.isFinite(v) && v >= 0 ? v : 3;
+    }
+
+    function getGuestsCount(r) {
+      const room = ROOM_MAP[r.roomId];
+      const maxCap = room ? room.capacity : 2;
+      const raw = Number(r.guests);
+      if (Number.isFinite(raw) && raw >= 1) return Math.min(maxCap, Math.round(raw));
+      return maxCap;
+    }
+
+    function getBalancePaid(r) {
+      return Math.max(0, Number(r.balancePaid) || 0);
+    }
+
+    function getTotalPaid(r) {
+      return Math.max(0, Number(r.deposit) || 0) + getBalancePaid(r);
+    }
+
+    function nightsInDateRange(checkIn, checkOut, fromYMD, toYMD) {
+      if (!checkIn || !checkOut || !fromYMD || !toYMD || checkOut <= checkIn || toYMD < fromYMD) return 0;
+      const rangeEndExcl = addDays(toYMD, 1);
+      const start = checkIn > fromYMD ? checkIn : fromYMD;
+      const end = checkOut < rangeEndExcl ? checkOut : rangeEndExcl;
+      return Math.max(0, diffNights(start, end));
+    }
+
+    function getArrivalsTodayPending() {
+      const t = todayYMD();
+      return state.reservations.filter(r =>
+        r.status !== 'Cancelada' &&
+        r.checkIn === t &&
+        (Number(r.pending) || 0) > 0
+      );
+    }
+
     function uid() {
       return 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
     }
@@ -731,9 +932,11 @@
           checkOut: addDays(t, 3),
           ratePerNight: 65,
           total: 195,
+          guests: 2,
           deposit: 100,
+          balancePaid: 0,
           pending: 95,
-          status: 'Check-in',
+          status: 'Confirmada',
           notes: 'Llegan tipo 3:00 pm. Solicitan estacionamiento.',
           createdAt: new Date().toISOString()
         },
@@ -749,7 +952,9 @@
           checkOut: addDays(t, 4),
           ratePerNight: 65,
           total: 195,
+          guests: 2,
           deposit: 195,
+          balancePaid: 0,
           pending: 0,
           status: 'Confirmada',
           notes: 'Aniversario. Pagó completo por pago móvil.',
@@ -767,7 +972,9 @@
           checkOut: addDays(t, 6),
           ratePerNight: 65,
           total: 195,
+          guests: 2,
           deposit: 65,
+          balancePaid: 0,
           pending: 130,
           status: 'Confirmada',
           notes: 'Viajan en moto de alta cilindrada, piden espacio techado.',
@@ -785,7 +992,9 @@
           checkOut: addDays(t, 2),
           ratePerNight: 90,
           total: 270,
+          guests: 3,
           deposit: 150,
+          balancePaid: 0,
           pending: 120,
           status: 'Check-in',
           notes: '2 adultos y 1 niña de 8 años.',
@@ -803,7 +1012,9 @@
           checkOut: addDays(t, 6),
           ratePerNight: 115,
           total: 460,
+          guests: 4,
           deposit: 230,
+          balancePaid: 0,
           pending: 230,
           status: 'Confirmada',
           notes: 'Grupo de 4 amigos. Llegan en taxi desde el terminal de Maracay.',
@@ -821,7 +1032,9 @@
           checkOut: addDays(t, 8),
           ratePerNight: 65,
           total: 195,
+          guests: 2,
           deposit: 0,
+          balancePaid: 0,
           pending: 195,
           status: 'Pendiente',
           notes: 'Pendiente por confirmar transferencia antes del viernes.',
@@ -836,6 +1049,7 @@
     const DEFAULT_STATE = {
       settings: {
         currency: '$',
+        internalFeePerPersonNight: 3,
         rates: { Matrimonial: 65, Triple: 90, 'Cuádruple': 115 }
       },
       reservations: [],
@@ -850,6 +1064,10 @@
     let selectedRoomId = '';
     let roomsCheckDate = todayYMD();
     let editingId = null;
+    const _now = new Date();
+    let internoFrom = toYMD(new Date(_now.getFullYear(), _now.getMonth(), 1));
+    let internoTo = toYMD(new Date(_now.getFullYear(), _now.getMonth() + 1, 0));
+    let incomeBasis = 'checkIn';
 
     function loadState() {
       try {
@@ -944,7 +1162,7 @@
     // =========================================================================
     function switchTab(tab) {
       activeTab = tab;
-      const views = ['agenda', 'reservas', 'habitaciones', 'formulario'];
+      const views = ['agenda', 'reservas', 'habitaciones', 'interno', 'formulario'];
       views.forEach(v => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
       });
@@ -957,6 +1175,7 @@
       if (tab === 'agenda') renderCalendar();
       if (tab === 'reservas') renderReservasList();
       if (tab === 'habitaciones') renderRoomsView();
+      if (tab === 'interno') renderInternoView();
       if (tab === 'formulario') {
         renderRoomPicker();
         updateFormDerived();
@@ -972,12 +1191,14 @@
     // =========================================================================
     function renderAll() {
       renderDemoBanner();
+      renderArrivalAlertBanner();
       renderKPIs();
       const activeCount = state.reservations.filter(r => r.status !== 'Cancelada').length;
       document.getElementById('tab-count-reservas').textContent = activeCount;
       if (activeTab === 'agenda') renderCalendar();
       if (activeTab === 'reservas') renderReservasList();
       if (activeTab === 'habitaciones') renderRoomsView();
+      if (activeTab === 'interno') renderInternoView();
       if (activeTab === 'formulario') {
         renderRoomPicker();
         updateFormDerived();
@@ -992,6 +1213,82 @@
       banner.classList.toggle('hidden', !(state.isDemo && !state.demoBannerDismissed));
     }
 
+    function renderArrivalAlertBanner() {
+      const arrivals = getArrivalsTodayPending();
+      const banner = document.getElementById('arrival-alert-banner');
+      const badge = document.getElementById('tab-alert-interno');
+      if (badge) {
+        badge.classList.toggle('hidden', arrivals.length === 0);
+        badge.textContent = arrivals.length;
+      }
+      if (!banner) return;
+      if (arrivals.length === 0) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+      }
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 font-bold text-[var(--foreground)]">
+            <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background: var(--warning);"></span>
+            <span>Llegada de hoy sin marcar como pagada (${arrivals.length})</span>
+          </div>
+          <span class="text-[var(--muted-foreground)] capitalize">${escapeHtml(formatShortDateWithDay(todayYMD()))}</span>
+        </div>
+        <div class="space-y-2">
+          ${arrivals.map(r => {
+            const room = ROOM_MAP[r.roomId];
+            return `
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  ${room ? roomBadge(room) : ''}
+                  <strong class="text-[var(--foreground)]">${escapeHtml(r.guestName)}</strong>
+                  <span class="text-[var(--muted-foreground)] tabular-nums">· ${getGuestsCount(r)} pers. · Pendiente: <strong style="color: var(--warning);">${fmtMoney(r.pending)}</strong></span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="markReservationPaid('${r.id}')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90" style="background: #4ade80; color: #052e16;">
+                    Marcar como pagado
+                  </button>
+                  <button type="button" onclick="openDetailModal('${r.id}')"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">
+                    Ver
+                  </button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function markReservationPaid(id) {
+      let paidAmount = 0;
+      let guestLabel = '';
+      const next = state.reservations.map(r => {
+        if (r.id !== id) return r;
+        const pending = Math.max(0, Number(r.pending) || 0);
+        if (pending <= 0) return r;
+        paidAmount = pending;
+        guestLabel = r.guestName;
+        const newBalancePaid = +(getBalancePaid(r) + pending).toFixed(2);
+        const newStatus = r.status === 'Pendiente' ? 'Confirmada' : r.status;
+        return {
+          ...r,
+          balancePaid: newBalancePaid,
+          balancePaidAt: todayYMD(),
+          pending: 0,
+          status: newStatus
+        };
+      });
+      if (paidAmount <= 0) return;
+      saveState({ ...state, reservations: next });
+      renderAll();
+      if (!document.getElementById('modal-detail').classList.contains('hidden')) {
+        openDetailModal(id);
+      }
+      showToast(`Marcada como pagada · Restante cancelado: ${fmtMoney(paidAmount)} (${guestLabel})`);
+    }
+
     function renderKPIs() {
       const t = todayYMD();
       const active = state.reservations.filter(r => r.status !== 'Cancelada');
@@ -1002,7 +1299,7 @@
       const freeCount = ROOMS.length - occupiedCount;
       const upcomingCheckIns = active.filter(r => r.checkIn >= t && r.checkIn <= addDays(t, 7)).length;
       const totalPending = active.reduce((acc, r) => acc + Math.max(0, Number(r.pending) || 0), 0);
-      const totalCollected = active.reduce((acc, r) => acc + (Number(r.deposit) || 0), 0);
+      const totalCollected = active.reduce((acc, r) => acc + getTotalPaid(r), 0);
 
       const cards = [
         {
@@ -1283,12 +1580,16 @@
       const empty = document.getElementById('reservas-empty');
       const summary = document.getElementById('filtered-summary');
 
-      const totalDep = list.filter(r => r.status !== 'Cancelada').reduce((a, r) => a + (Number(r.deposit) || 0), 0);
-      const totalPen = list.filter(r => r.status !== 'Cancelada').reduce((a, r) => a + Math.max(0, Number(r.pending) || 0), 0);
+      const activeFiltered = list.filter(r => r.status !== 'Cancelada');
+      const totalDep = activeFiltered.reduce((a, r) => a + (Number(r.deposit) || 0), 0);
+      const totalBal = activeFiltered.reduce((a, r) => a + getBalancePaid(r), 0);
+      const totalPen = activeFiltered.reduce((a, r) => a + Math.max(0, Number(r.pending) || 0), 0);
       summary.innerHTML = `
         <span>Mostrando <strong class="text-[var(--foreground)]">${list.length}</strong> ${list.length === 1 ? 'reservación' : 'reservaciones'}</span>
         <div class="flex flex-wrap gap-3 tabular-nums">
           <span>Reservado: <strong class="text-[var(--foreground)]">${fmtMoney(totalDep)}</strong></span>
+          <span>Rest. cancelado: <strong style="color: var(--success);">${fmtMoney(totalBal)}</strong></span>
+          <span>Total: <strong class="text-[var(--foreground)]">${fmtMoney(totalDep + totalBal)}</strong></span>
           <span>Pendiente: <strong style="color: ${totalPen > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(totalPen)}</strong></span>
         </div>`;
 
@@ -1325,8 +1626,10 @@
             <td class="py-2.5 px-3 align-top whitespace-nowrap">
               <div class="font-medium text-[var(--foreground)] capitalize">${escapeHtml(formatShortDateWithDay(r.checkOut))}</div>
             </td>
+            <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold">${getGuestsCount(r)}/${room.capacity}</td>
             <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold">${nights}</td>
             <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold text-[var(--foreground)]">${fmtMoney(r.deposit)}</td>
+            <td class="py-2.5 px-3 align-top text-right tabular-nums font-semibold" style="color: var(--success);">${fmtMoney(getBalancePaid(r))}</td>
             <td class="py-2.5 px-3 align-top text-right tabular-nums font-bold" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</td>
             <td class="py-2.5 px-3 align-top">${statusBadge(r.status)}</td>
             <td class="py-2.5 px-3 align-top text-right whitespace-nowrap no-print">
@@ -1352,7 +1655,7 @@
                 <h3 class="text-sm font-bold text-[var(--foreground)] mt-1.5">${escapeHtml(r.guestName)}</h3>
                 <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(r.cedula)} · ${escapeHtml(r.origin)} · ${escapeHtml(r.transport)}</p>
               </div>
-              <span class="text-xs font-bold tabular-nums px-2 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] shrink-0">${nights} ${nights === 1 ? 'noche' : 'noches'}</span>
+              <span class="text-xs font-bold tabular-nums px-2 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] shrink-0">${getGuestsCount(r)} pers. · ${nights}n</span>
             </div>
             <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[var(--border)]">
               <div>
@@ -1368,8 +1671,12 @@
                 <div class="font-semibold tabular-nums text-[var(--foreground)]">${fmtMoney(r.deposit)}</div>
               </div>
               <div>
-                <div class="text-[var(--muted-foreground)]">Pendiente</div>
-                <div class="font-bold tabular-nums" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</div>
+                <div class="text-[var(--muted-foreground)]">Rest. cancelado</div>
+                <div class="font-semibold tabular-nums" style="color: var(--success);">${fmtMoney(getBalancePaid(r))}</div>
+              </div>
+              <div class="col-span-2 flex justify-between items-center pt-1 border-t border-[var(--border)]">
+                <span class="text-[var(--muted-foreground)]">Pendiente</span>
+                <span class="font-bold tabular-nums" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</span>
               </div>
             </div>
             ${r.notes ? `<p class="text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-lg px-2.5 py-1.5 border border-[var(--border)]">${escapeHtml(r.notes)}</p>` : ''}
@@ -1483,10 +1790,321 @@
         Triple: Math.max(0, Number(document.getElementById('rate-Triple').value) || 0),
         'Cuádruple': Math.max(0, Number(document.getElementById('rate-Cuádruple').value) || 0)
       };
-      saveState({ ...state, settings: { currency, rates } });
+      saveState({ ...state, settings: { ...state.settings, currency, rates } });
       renderAll();
       showToast('Tarifas y moneda actualizadas');
     });
+
+    // =========================================================================
+    // VISTA 3B: CONTROL INTERNO (3€/persona/noche) E INGRESOS POR RANGO
+    // =========================================================================
+    function applyInternoPreset(preset) {
+      const t = todayYMD();
+      const now = parseYMD(t);
+      if (preset === 'today') {
+        internoFrom = t;
+        internoTo = t;
+      } else if (preset === '7d') {
+        internoFrom = addDays(t, -6);
+        internoTo = t;
+      } else if (preset === 'month') {
+        internoFrom = toYMD(new Date(now.getFullYear(), now.getMonth(), 1));
+        internoTo = toYMD(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      } else if (preset === 'prevMonth') {
+        internoFrom = toYMD(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+        internoTo = toYMD(new Date(now.getFullYear(), now.getMonth(), 0));
+      } else if (preset === 'year') {
+        internoFrom = `${now.getFullYear()}-01-01`;
+        internoTo = `${now.getFullYear()}-12-31`;
+      } else if (preset === 'next30') {
+        internoFrom = t;
+        internoTo = addDays(t, 29);
+      }
+      renderInternoView();
+    }
+
+    function getInternoReportData() {
+      const fee = getInternalFeeRate();
+      const active = state.reservations.filter(r => r.status !== 'Cancelada');
+      const internalRows = [];
+      let totalInternalEur = 0;
+      let totalGuestNights = 0;
+
+      active.forEach(r => {
+        const nightsInRange = nightsInDateRange(r.checkIn, r.checkOut, internoFrom, internoTo);
+        if (nightsInRange <= 0) return;
+        const guests = getGuestsCount(r);
+        const guestNights = guests * nightsInRange;
+        const subtotal = +(guestNights * fee).toFixed(2);
+        totalGuestNights += guestNights;
+        totalInternalEur += subtotal;
+        internalRows.push({ r, guests, nightsInRange, guestNights, fee, subtotal });
+      });
+      internalRows.sort((a, b) => a.r.checkIn.localeCompare(b.r.checkIn));
+
+      const incomeRows = active
+        .filter(r => {
+          const refDate = incomeBasis === 'checkOut' ? r.checkOut : r.checkIn;
+          return refDate >= internoFrom && refDate <= internoTo;
+        })
+        .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+
+      const sumReserved = +(incomeRows.reduce((a, r) => a + (Number(r.deposit) || 0), 0)).toFixed(2);
+      const sumBalancePaid = +(incomeRows.reduce((a, r) => a + getBalancePaid(r), 0)).toFixed(2);
+      const sumTotalCollected = +(sumReserved + sumBalancePaid).toFixed(2);
+      const sumPending = +(incomeRows.reduce((a, r) => a + Math.max(0, Number(r.pending) || 0), 0)).toFixed(2);
+
+      return { fee, internalRows, totalInternalEur: +totalInternalEur.toFixed(2), totalGuestNights, incomeRows, sumReserved, sumBalancePaid, sumTotalCollected, sumPending };
+    }
+
+    function renderInternoView() {
+      document.getElementById('interno-from').value = internoFrom;
+      document.getElementById('interno-to').value = internoTo;
+      document.getElementById('income-basis').value = incomeBasis;
+      document.getElementById('setting-internal-fee').value = getInternalFeeRate();
+
+      // Card de llegadas de hoy
+      const arrivals = getArrivalsTodayPending();
+      const arrCard = document.getElementById('interno-arrivals-card');
+      if (arrivals.length === 0) {
+        arrCard.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 font-semibold text-[var(--foreground)]">
+              <span class="inline-block w-2.5 h-2.5 rounded-full" style="background: var(--success);"></span>
+              No hay llegadas de hoy pendientes por pagar
+            </div>
+            <span class="text-[var(--muted-foreground)] capitalize">${escapeHtml(formatShortDateWithDay(todayYMD()))}</span>
+          </div>`;
+      } else {
+        arrCard.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 font-bold text-[var(--foreground)]">
+              <span class="inline-block w-2.5 h-2.5 rounded-full" style="background: var(--warning);"></span>
+              Llegadas de hoy pendientes por pagar (${arrivals.length})
+            </div>
+            <span class="text-[var(--muted-foreground)] capitalize">${escapeHtml(formatShortDateWithDay(todayYMD()))}</span>
+          </div>
+          <div class="space-y-2">
+            ${arrivals.map(r => {
+              const room = ROOM_MAP[r.roomId];
+              return `
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+                  <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    ${room ? roomBadge(room) : ''}
+                    <strong class="text-[var(--foreground)]">${escapeHtml(r.guestName)}</strong>
+                    <span class="text-[var(--muted-foreground)] tabular-nums">${getGuestsCount(r)} pers. · Pendiente: <strong style="color: var(--warning);">${fmtMoney(r.pending)}</strong></span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="markReservationPaid('${r.id}')"
+                      class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90" style="background: #4ade80; color: #052e16;">
+                      Marcar como pagado
+                    </button>
+                    <button type="button" onclick="openDetailModal('${r.id}')"
+                      class="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">
+                      Ver
+                    </button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>`;
+      }
+
+      const data = getInternoReportData();
+
+      // KPIs Control interno (€)
+      document.getElementById('interno-kpis').innerHTML = `
+        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Total control interno</div>
+          <div class="text-xl font-bold tabular-nums mt-1 text-[var(--primary)]">${fmtEuro(data.totalInternalEur)}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${fmtEuro(data.fee)} × persona × noche</div>
+        </div>
+        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Noches-persona en rango</div>
+          <div class="text-xl font-bold tabular-nums mt-1 text-[var(--foreground)]">${data.totalGuestNights}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(formatShortDateWithDay(internoFrom))} → ${escapeHtml(formatShortDateWithDay(internoTo))}</div>
+        </div>
+        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Reservas activas en rango</div>
+          <div class="text-xl font-bold tabular-nums mt-1 text-[var(--foreground)]">${data.internalRows.length}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Incluye estadías que cruzan fechas</div>
+        </div>`;
+
+      // Tabla y tarjetas Control interno
+      const iEmpty = document.getElementById('interno-empty');
+      if (data.internalRows.length === 0) {
+        document.getElementById('interno-tbody').innerHTML = '';
+        document.getElementById('interno-cards').innerHTML = '';
+        iEmpty.classList.remove('hidden');
+      } else {
+        iEmpty.classList.add('hidden');
+        document.getElementById('interno-tbody').innerHTML = data.internalRows.map(({ r, guests, nightsInRange, fee, subtotal }) => {
+          const room = ROOM_MAP[r.roomId];
+          return `
+            <tr class="hover:bg-[var(--secondary)]/40 transition">
+              <td class="py-2 px-3">${roomBadge(room)}</td>
+              <td class="py-2 px-3 font-semibold text-[var(--foreground)]">${escapeHtml(r.guestName)}</td>
+              <td class="py-2 px-3 text-[var(--muted-foreground)] whitespace-nowrap capitalize">${escapeHtml(formatShortDateWithDay(r.checkIn))} → ${escapeHtml(formatShortDateWithDay(r.checkOut))}</td>
+              <td class="py-2 px-3 text-right tabular-nums">${guests}/${room.capacity}</td>
+              <td class="py-2 px-3 text-right tabular-nums font-semibold">${nightsInRange}</td>
+              <td class="py-2 px-3 text-right tabular-nums text-[var(--muted-foreground)]">${guests} × ${nightsInRange} × ${fmtEuro(fee)}</td>
+              <td class="py-2 px-3 text-right tabular-nums font-bold text-[var(--primary)]">${fmtEuro(subtotal)}</td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('interno-cards').innerHTML = data.internalRows.map(({ r, guests, nightsInRange, fee, subtotal }) => {
+          const room = ROOM_MAP[r.roomId];
+          return `
+            <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] text-xs space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">${roomBadge(room)} <strong class="truncate text-[var(--foreground)]">${escapeHtml(r.guestName)}</strong></div>
+                <strong class="text-sm tabular-nums text-[var(--primary)] shrink-0">${fmtEuro(subtotal)}</strong>
+              </div>
+              <div class="flex flex-wrap justify-between gap-1 text-[var(--muted-foreground)]">
+                <span class="capitalize">${escapeHtml(formatShortDateWithDay(r.checkIn))} → ${escapeHtml(formatShortDateWithDay(r.checkOut))}</span>
+                <span class="tabular-nums">${guests} pers. × ${nightsInRange}n × ${fmtEuro(fee)}</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // KPIs Ingresos separados
+      document.getElementById('income-kpis').innerHTML = `
+        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Monto reservado</div>
+          <div class="text-xl font-bold tabular-nums mt-1 text-[var(--foreground)]">${fmtMoney(data.sumReserved)}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Abonos al reservar</div>
+        </div>
+        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Restante cancelado</div>
+          <div class="text-xl font-bold tabular-nums mt-1" style="color: var(--success);">${fmtMoney(data.sumBalancePaid)}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Pagado luego / al llegar</div>
+        </div>
+        <div class="rounded-xl p-3 border" style="border-color: var(--primary); background: var(--background);">
+          <div class="text-xs font-semibold text-[var(--primary)]">Total generado</div>
+          <div class="text-xl font-bold tabular-nums mt-1 text-[var(--primary)]">${fmtMoney(data.sumTotalCollected)}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Reservado + Restante</div>
+        </div>
+        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Aún pendiente</div>
+          <div class="text-xl font-bold tabular-nums mt-1" style="color: ${data.sumPending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(data.sumPending)}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Por cobrar en el rango</div>
+        </div>`;
+
+      // Tabla y tarjetas Ingresos
+      const incEmpty = document.getElementById('income-empty');
+      if (data.incomeRows.length === 0) {
+        document.getElementById('income-tbody').innerHTML = '';
+        document.getElementById('income-cards').innerHTML = '';
+        incEmpty.classList.remove('hidden');
+      } else {
+        incEmpty.classList.add('hidden');
+        document.getElementById('income-tbody').innerHTML = data.incomeRows.map(r => {
+          const room = ROOM_MAP[r.roomId];
+          const dep = Number(r.deposit) || 0;
+          const bal = getBalancePaid(r);
+          const tot = +(dep + bal).toFixed(2);
+          const pen = Math.max(0, Number(r.pending) || 0);
+          return `
+            <tr class="hover:bg-[var(--secondary)]/40 transition">
+              <td class="py-2 px-3">${roomBadge(room)}</td>
+              <td class="py-2 px-3 font-semibold text-[var(--foreground)]">${escapeHtml(r.guestName)}</td>
+              <td class="py-2 px-3 text-[var(--muted-foreground)] whitespace-nowrap capitalize">${escapeHtml(formatShortDateWithDay(r.checkIn))}</td>
+              <td class="py-2 px-3 text-right tabular-nums text-[var(--foreground)]">${fmtMoney(dep)}</td>
+              <td class="py-2 px-3 text-right tabular-nums font-semibold" style="color: var(--success);">${fmtMoney(bal)}</td>
+              <td class="py-2 px-3 text-right tabular-nums font-bold text-[var(--primary)]">${fmtMoney(tot)}</td>
+              <td class="py-2 px-3 text-right tabular-nums font-semibold" style="color: ${pen > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pen)}</td>
+              <td class="py-2 px-3 text-right whitespace-nowrap no-print">
+                ${pen > 0
+                  ? `<button type="button" onclick="markReservationPaid('${r.id}')" class="px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer hover:opacity-90" style="background: #4ade80; color: #052e16;">Marcar pagado</button>`
+                  : `<span class="text-xs font-semibold" style="color: var(--success);">Pagada</span>`}
+              </td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('income-cards').innerHTML = data.incomeRows.map(r => {
+          const room = ROOM_MAP[r.roomId];
+          const dep = Number(r.deposit) || 0;
+          const bal = getBalancePaid(r);
+          const tot = +(dep + bal).toFixed(2);
+          const pen = Math.max(0, Number(r.pending) || 0);
+          return `
+            <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] text-xs space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">${roomBadge(room)} <strong class="truncate text-[var(--foreground)]">${escapeHtml(r.guestName)}</strong></div>
+                <strong class="text-sm tabular-nums text-[var(--primary)] shrink-0">${fmtMoney(tot)}</strong>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center tabular-nums pt-1.5 border-t border-[var(--border)]">
+                <div><div class="text-[var(--muted-foreground)]">Reservado</div><div class="font-semibold text-[var(--foreground)]">${fmtMoney(dep)}</div></div>
+                <div><div class="text-[var(--muted-foreground)]">Rest. pag.</div><div class="font-semibold" style="color: var(--success);">${fmtMoney(bal)}</div></div>
+                <div><div class="text-[var(--muted-foreground)]">Pendiente</div><div class="font-bold" style="color: ${pen > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pen)}</div></div>
+              </div>
+              ${pen > 0 ? `<button type="button" onclick="markReservationPaid('${r.id}')" class="w-full py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background: #4ade80; color: #052e16;">Marcar como pagado</button>` : ''}
+            </div>`;
+        }).join('');
+      }
+    }
+
+    document.getElementById('interno-from').addEventListener('change', (e) => {
+      if (e.target.value) {
+        internoFrom = e.target.value;
+        if (internoTo < internoFrom) internoTo = internoFrom;
+        renderInternoView();
+      }
+    });
+    document.getElementById('interno-to').addEventListener('change', (e) => {
+      if (e.target.value) {
+        internoTo = e.target.value;
+        if (internoFrom > internoTo) internoFrom = internoTo;
+        renderInternoView();
+      }
+    });
+    document.getElementById('income-basis').addEventListener('change', (e) => {
+      incomeBasis = e.target.value;
+      renderInternoView();
+    });
+    document.querySelectorAll('.range-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyInternoPreset(btn.dataset.rangePreset));
+    });
+    document.getElementById('btn-save-internal-fee').addEventListener('click', () => {
+      const fee = Math.max(0, Number(document.getElementById('setting-internal-fee').value) || 0);
+      saveState({ ...state, settings: { ...state.settings, internalFeePerPersonNight: fee } });
+      renderAll();
+      showToast(`Cuota de control interno actualizada: ${fmtEuro(fee)} / pers. / noche`);
+    });
+    document.getElementById('btn-export-interno-csv').addEventListener('click', () => {
+      const data = getInternoReportData();
+      const lines = [
+        ['REPORTE CONTROL INTERNO E INGRESOS', `${internoFrom} al ${internoTo}`].map(csvCell).join(','),
+        ['Cuota control interno (€/pers./noche)', data.fee].map(csvCell).join(','),
+        ['Total control interno (€)', data.totalInternalEur].map(csvCell).join(','),
+        ['Monto reservado', data.sumReserved].map(csvCell).join(','),
+        ['Restante cancelado', data.sumBalancePaid].map(csvCell).join(','),
+        ['Total generado (Reservado + Restante)', data.sumTotalCollected].map(csvCell).join(','),
+        ['Aún pendiente', data.sumPending].map(csvCell).join(','),
+        '',
+        ['CONTROL INTERNO', 'Habitación', 'Responsable', 'Entrada', 'Salida', 'Personas', 'Noches en rango', 'Control interno (€)'].map(csvCell).join(','),
+        ...data.internalRows.map(({ r, guests, nightsInRange, subtotal }) =>
+          ['CI', ROOM_MAP[r.roomId].name, r.guestName, r.checkIn, r.checkOut, guests, nightsInRange, subtotal].map(csvCell).join(',')
+        ),
+        '',
+        ['INGRESOS', 'Habitación', 'Responsable', 'Entrada', 'Salida', 'Monto reservado', 'Restante cancelado', 'Total generado', 'Pendiente'].map(csvCell).join(','),
+        ...data.incomeRows.map(r => {
+          const dep = Number(r.deposit) || 0;
+          const bal = getBalancePaid(r);
+          return ['ING', ROOM_MAP[r.roomId].name, r.guestName, r.checkIn, r.checkOut, dep, bal, +(dep + bal).toFixed(2), Math.max(0, Number(r.pending) || 0)].map(csvCell).join(',');
+        })
+      ];
+      const csv = '\uFEFF' + lines.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `posada_exotica_control_interno_${internoFrom}_${internoTo}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Reporte de control interno exportado');
+    });
+
 
     // =========================================================================
     // VISTA 4: FORMULARIO DE RESERVA
@@ -1554,8 +2172,30 @@
 
       const curRoom = ROOM_MAP[selectedRoomId];
       document.getElementById('selected-room-label').textContent = curRoom
-        ? `Asignada: ${curRoom.name} (${curRoom.category})`
+        ? `Asignada: ${curRoom.name} (${curRoom.category} · máx. ${curRoom.capacity} pers.)`
         : 'Sin asignar todavía';
+      syncGuestsSelect();
+    }
+
+    function syncGuestsSelect(preserveVal = null) {
+      const sel = document.getElementById('field-guests');
+      const capText = document.getElementById('preview-capacity');
+      if (!sel) return;
+      const room = ROOM_MAP[selectedRoomId];
+      if (!room) {
+        sel.innerHTML = `<option value="">Primero elige una habitación</option>`;
+        capText.textContent = 'Matrimonial: máx. 2 · Triple: máx. 3 · Cuádruple: máx. 4';
+        return;
+      }
+      const prev = preserveVal !== null ? Number(preserveVal) : Number(sel.value);
+      const nextVal = (Number.isFinite(prev) && prev >= 1 && prev <= room.capacity) ? prev : room.capacity;
+      let opts = '';
+      for (let i = 1; i <= room.capacity; i++) {
+        opts += `<option value="${i}" ${i === nextVal ? 'selected' : ''}>${i} ${i === 1 ? 'persona' : 'personas'}</option>`;
+      }
+      sel.innerHTML = opts;
+      sel.value = String(nextVal);
+      capText.textContent = `${room.category}: máximo ${room.capacity} personas permitidas.`;
     }
 
     function updateTransportStyles() {
@@ -1624,22 +2264,36 @@
         conflictBox.classList.add('hidden');
       }
 
+      // Control interno estimado en el formulario
+      const guestsVal = Number(document.getElementById('field-guests').value) || 0;
+      const feeRate = getInternalFeeRate();
+      const feeEl = document.getElementById('preview-internal-fee');
+      if (feeEl) {
+        if (guestsVal > 0 && nights > 0) {
+          feeEl.textContent = `${fmtEuro(guestsVal * nights * feeRate)} (${guestsVal} pers. × ${nights}n × ${fmtEuro(feeRate)})`;
+        } else {
+          feeEl.textContent = '—';
+        }
+      }
+
       // Cálculo automático de precios
       const autoCalc = document.getElementById('field-autoCalc').checked;
       const rateEl = document.getElementById('field-rate');
       const totalEl = document.getElementById('field-total');
       const depositEl = document.getElementById('field-deposit');
+      const balanceEl = document.getElementById('field-balancePaid');
       const pendingEl = document.getElementById('field-pending');
 
       if (autoCalc && nights > 0) {
-        if (source !== 'total' && source !== 'deposit' && source !== 'pending') {
+        if (source !== 'total' && source !== 'deposit' && source !== 'balancePaid' && source !== 'pending') {
           const rate = Math.max(0, Number(rateEl.value) || 0);
           totalEl.value = +(rate * nights).toFixed(2);
         }
         const total = Math.max(0, Number(totalEl.value) || 0);
         const deposit = Math.max(0, Number(depositEl.value) || 0);
+        const balancePaid = Math.max(0, Number(balanceEl.value) || 0);
         if (source !== 'pending') {
-          pendingEl.value = Math.max(0, +(total - deposit).toFixed(2));
+          pendingEl.value = Math.max(0, +(total - deposit - balancePaid).toFixed(2));
         }
       }
 
@@ -1666,8 +2320,11 @@
       const checkOut = document.getElementById('field-checkOut').value;
       const nights = Math.max(0, diffNights(checkIn, checkOut));
       const total = Number(document.getElementById('field-total').value) || 0;
+      const guests = Number(document.getElementById('field-guests').value) || (room ? room.capacity : 0);
       const deposit = Number(document.getElementById('field-deposit').value) || 0;
+      const balancePaid = Number(document.getElementById('field-balancePaid').value) || 0;
       const pending = Number(document.getElementById('field-pending').value) || 0;
+      const internalEst = guests * nights * getInternalFeeRate();
       const notes = document.getElementById('field-notes').value.trim();
 
       document.getElementById('live-summary').innerHTML = `
@@ -1676,7 +2333,7 @@
             <div class="text-xs text-[var(--muted-foreground)]">Habitación asignada</div>
             ${room ? roomBadge(room) : `<span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-semibold border border-dashed border-[var(--border)] text-[var(--muted-foreground)]">Por seleccionar</span>`}
           </div>
-          <span class="text-xs text-[var(--muted-foreground)]">${room ? escapeHtml(room.category) : ''}</span>
+          <span class="text-xs text-[var(--muted-foreground)]">${room ? `${escapeHtml(room.category)} (${guests}/${room.capacity} pers.)` : ''}</span>
         </div>
         <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
           <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Responsable</span><span class="font-bold text-[var(--foreground)] text-right">${escapeHtml(name)}</span></div>
@@ -1691,10 +2348,15 @@
         </div>
         <div class="space-y-1.5 pt-2 border-t border-[var(--border)] tabular-nums">
           <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Total estadía</span><span class="font-semibold text-[var(--foreground)]">${fmtMoney(total)}</span></div>
-          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Reservó (abono)</span><span class="font-semibold" style="color: var(--success);">${fmtMoney(deposit)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Reservó (abono)</span><span class="font-semibold text-[var(--foreground)]">${fmtMoney(deposit)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Restante cancelado</span><span class="font-semibold" style="color: var(--success);">${fmtMoney(balancePaid)}</span></div>
           <div class="flex justify-between gap-2 text-sm pt-1.5 border-t border-[var(--border)]">
             <span class="font-bold text-[var(--foreground)]">Pendiente</span>
             <span class="font-bold" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</span>
+          </div>
+          <div class="flex justify-between gap-2 pt-1.5 border-t border-[var(--border)]">
+            <span class="text-[var(--muted-foreground)]">Control interno</span>
+            <span class="font-bold text-[var(--primary)]">${guests > 0 && nights > 0 ? fmtEuro(internalEst) : '—'}</span>
           </div>
         </div>
         ${notes ? `<div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Obs.:</strong> ${escapeHtml(notes)}</div>` : ''}
@@ -1725,6 +2387,7 @@
       document.getElementById('field-rate').value = room ? (state.settings.rates[room.category] ?? 0) : '';
       document.getElementById('field-total').value = '';
       document.getElementById('field-deposit').value = '';
+      document.getElementById('field-balancePaid').value = '';
       document.getElementById('field-pending').value = '';
       document.getElementById('field-notes').value = '';
       document.getElementById('field-status').value = 'Confirmada';
@@ -1757,14 +2420,16 @@
       if (trInput) trInput.checked = true;
       document.getElementById('field-autoCalc').checked = false;
       document.getElementById('field-rate').value = r.ratePerNight ?? '';
-      document.getElementById('field-total').value = r.total ?? ((Number(r.deposit) || 0) + (Number(r.pending) || 0));
+      document.getElementById('field-total').value = r.total ?? (getTotalPaid(r) + (Number(r.pending) || 0));
       document.getElementById('field-deposit').value = r.deposit ?? 0;
+      document.getElementById('field-balancePaid').value = getBalancePaid(r);
       document.getElementById('field-pending').value = r.pending ?? 0;
       document.getElementById('field-notes').value = r.notes || '';
       document.getElementById('field-status').value = r.status || 'Confirmada';
 
       switchTab('formulario');
       renderRoomPicker();
+      syncGuestsSelect(getGuestsCount(r));
       updateFormDerived('pending');
     }
 
@@ -1786,7 +2451,9 @@
     });
     document.getElementById('field-rate').addEventListener('input', () => updateFormDerived('rate'));
     document.getElementById('field-total').addEventListener('input', () => updateFormDerived('total'));
+    document.getElementById('field-guests').addEventListener('change', () => updateFormDerived('guests'));
     document.getElementById('field-deposit').addEventListener('input', () => updateFormDerived('deposit'));
+    document.getElementById('field-balancePaid').addEventListener('input', () => updateFormDerived('balancePaid'));
     document.getElementById('field-pending').addEventListener('input', () => updateFormDerived('pending'));
     document.getElementById('field-autoCalc').addEventListener('change', () => updateFormDerived());
     ['field-guestName', 'field-cedula', 'field-origin', 'field-notes', 'field-status'].forEach(id => {
@@ -1799,12 +2466,17 @@
 
     document.getElementById('btn-mark-full-paid').addEventListener('click', () => {
       const total = Math.max(0, Number(document.getElementById('field-total').value) || 0);
+      const curDep = Math.max(0, Number(document.getElementById('field-deposit').value) || 0);
       if (total <= 0) {
-        const curDep = Number(document.getElementById('field-deposit').value) || 0;
         document.getElementById('field-total').value = curDep;
+        document.getElementById('field-pending').value = 0;
+      } else if (curDep > 0 && curDep < total) {
+        // Conserva el monto reservado y pasa la diferencia a restante cancelado
+        document.getElementById('field-balancePaid').value = +(total - curDep).toFixed(2);
         document.getElementById('field-pending').value = 0;
       } else {
         document.getElementById('field-deposit').value = total;
+        document.getElementById('field-balancePaid').value = 0;
         document.getElementById('field-pending').value = 0;
       }
       document.getElementById('field-status').value = 'Confirmada';
@@ -1847,14 +2519,25 @@
         }
       }
 
+      const roomObj = ROOM_MAP[selectedRoomId];
+      const guests = Math.round(Number(document.getElementById('field-guests').value) || roomObj.capacity);
+      if (guests < 1 || guests > roomObj.capacity) {
+        showToast(`La habitación ${roomObj.name} (${roomObj.category}) permite máximo ${roomObj.capacity} personas.`);
+        document.getElementById('field-guests').focus();
+        return;
+      }
+
       const deposit = Math.max(0, Number(document.getElementById('field-deposit').value) || 0);
+      const balancePaid = Math.max(0, Number(document.getElementById('field-balancePaid').value) || 0);
       const pending = Math.max(0, Number(document.getElementById('field-pending').value) || 0);
-      const total = Math.max(deposit + pending, Number(document.getElementById('field-total').value) || 0);
+      const total = Math.max(deposit + balancePaid + pending, Number(document.getElementById('field-total').value) || 0);
       const ratePerNight = Math.max(0, Number(document.getElementById('field-rate').value) || (nights > 0 ? +(total / nights).toFixed(2) : 0));
+      const existingRec = editingId ? state.reservations.find(r => r.id === editingId) : null;
 
       const record = {
         id: editingId || uid(),
         roomId: selectedRoomId,
+        guests,
         guestName: document.getElementById('field-guestName').value.trim(),
         cedula: document.getElementById('field-cedula').value.trim(),
         phone: document.getElementById('field-phone').value.trim(),
@@ -1865,10 +2548,12 @@
         ratePerNight,
         total,
         deposit,
+        balancePaid,
+        balancePaidAt: balancePaid > 0 ? (existingRec?.balancePaidAt || todayYMD()) : null,
         pending,
         status,
         notes: document.getElementById('field-notes').value.trim(),
-        createdAt: editingId ? (state.reservations.find(r => r.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+        createdAt: existingRec?.createdAt || new Date().toISOString()
       };
 
       let nextList;
@@ -1901,7 +2586,7 @@
         `*POSADA EXÓTICA · CHORONÍ*`,
         `Comprobante de reservación`,
         ``,
-        `• *Habitación asignada:* ${room.name} (${room.category})`,
+        `• *Habitación asignada:* ${room.name} (${room.category} · ${getGuestsCount(r)}/${room.capacity} pers.)`,
         `• *Responsable:* ${r.guestName}`,
         `• *Cédula:* ${r.cedula}`,
         `• *Procedencia:* ${r.origin}`,
@@ -1909,8 +2594,9 @@
         `• *Entrada:* ${formatFullDateWithDay(r.checkIn)}`,
         `• *Salida:* ${formatFullDateWithDay(r.checkOut)}`,
         `• *Noches:* ${nights}`,
-        `• *Total:* ${fmtMoney(r.total ?? (r.deposit + r.pending))}`,
-        `• *Reservó (abonado):* ${fmtMoney(r.deposit)}`,
+        `• *Total:* ${fmtMoney(r.total ?? (getTotalPaid(r) + (Number(r.pending) || 0)))}`,
+        `• *Monto reservado:* ${fmtMoney(r.deposit)}`,
+        getBalancePaid(r) > 0 ? `• *Restante cancelado:* ${fmtMoney(getBalancePaid(r))}` : null,
         `• *Pendiente por cancelar:* ${fmtMoney(r.pending)}`,
         r.notes ? `• *Observaciones:* ${r.notes}` : null,
         `• *Estado:* ${r.status}`,
@@ -1923,6 +2609,11 @@
       const room = ROOM_MAP[r.roomId];
       const nights = diffNights(r.checkIn, r.checkOut);
       const pending = Number(r.pending) || 0;
+      const guests = getGuestsCount(r);
+      const balancePaid = getBalancePaid(r);
+      const internalFee = getInternalFeeRate();
+      const internalTotal = +(guests * nights * internalFee).toFixed(2);
+      const arrivingUnpaid = r.checkIn === todayYMD() && pending > 0 && r.status !== 'Cancelada';
 
       document.getElementById('modal-detail-content').innerHTML = `
         <div class="flex items-start justify-between gap-2 pb-3 border-b border-[var(--border)]">
@@ -1932,10 +2623,15 @@
               ${statusBadge(r.status)}
             </div>
             <h2 class="text-base font-bold text-[var(--foreground)]">${escapeHtml(r.guestName)}</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">Habitación asignada: <strong class="text-[var(--foreground)]">${escapeHtml(room.name)}</strong> (${escapeHtml(room.category)}) · ${nights} ${nights === 1 ? 'noche' : 'noches'}</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Habitación asignada: <strong class="text-[var(--foreground)]">${escapeHtml(room.name)}</strong> (${escapeHtml(room.category)}) · ${guests}/${room.capacity} pers. · ${nights} ${nights === 1 ? 'noche' : 'noches'}</p>
           </div>
           <button type="button" onclick="closeModal('modal-detail')" class="text-sm px-2 py-1 rounded-lg hover:bg-[var(--secondary)] text-[var(--muted-foreground)] cursor-pointer">✕</button>
         </div>
+        ${arrivingUnpaid ? `
+          <div class="rounded-xl p-3 border text-xs flex flex-wrap items-center justify-between gap-2" style="border-color: var(--warning); background: var(--background);">
+            <span class="font-semibold text-[var(--foreground)]">Llega hoy y aún tiene saldo pendiente por cancelar (${fmtMoney(pending)}).</span>
+            <button type="button" onclick="markReservationPaid('${r.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" style="background: #4ade80; color: #052e16;">Marcar como pagado</button>
+          </div>` : ''}
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="rounded-xl p-2.5 bg-[var(--background)] border border-[var(--border)]">
@@ -1955,18 +2651,28 @@
           <div><span class="text-[var(--muted-foreground)]">Teléfono:</span> <strong class="text-[var(--foreground)] tabular-nums">${escapeHtml(r.phone || '—')}</strong></div>
         </div>
 
-        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] grid grid-cols-3 gap-2 text-center tabular-nums text-xs">
-          <div>
-            <div class="text-[var(--muted-foreground)]">Total</div>
-            <div class="text-sm font-bold text-[var(--foreground)] mt-0.5">${fmtMoney(r.total ?? ((Number(r.deposit) || 0) + pending))}</div>
+        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center tabular-nums">
+            <div>
+              <div class="text-[var(--muted-foreground)]">Monto reservado</div>
+              <div class="text-sm font-bold text-[var(--foreground)] mt-0.5">${fmtMoney(r.deposit)}</div>
+            </div>
+            <div>
+              <div class="text-[var(--muted-foreground)]">Rest. cancelado</div>
+              <div class="text-sm font-bold mt-0.5" style="color: var(--success);">${fmtMoney(balancePaid)}</div>
+            </div>
+            <div>
+              <div class="text-[var(--muted-foreground)]">Total cobrado</div>
+              <div class="text-sm font-bold text-[var(--primary)] mt-0.5">${fmtMoney(getTotalPaid(r))}</div>
+            </div>
+            <div>
+              <div class="text-[var(--muted-foreground)]">Pendiente</div>
+              <div class="text-sm font-bold mt-0.5" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</div>
+            </div>
           </div>
-          <div>
-            <div class="text-[var(--muted-foreground)]">Reservó</div>
-            <div class="text-sm font-bold mt-0.5" style="color: var(--success);">${fmtMoney(r.deposit)}</div>
-          </div>
-          <div>
-            <div class="text-[var(--muted-foreground)]">Pendiente</div>
-            <div class="text-sm font-bold mt-0.5" style="color: ${pending > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(pending)}</div>
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] tabular-nums">
+            <span class="text-[var(--muted-foreground)]">Control interno (${guests} pers. × ${nights}n × ${fmtEuro(internalFee)})</span>
+            <strong class="text-[var(--primary)]">${fmtEuro(internalTotal)}</strong>
           </div>
         </div>
 
@@ -1979,8 +2685,12 @@
               <input id="quick-pay-amount" type="number" min="0" step="0.01" value="${pending}"
                 class="w-28 px-2.5 py-1.5 rounded-lg text-xs tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               <button type="button" onclick="registerQuickPayment('${r.id}')"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--success)] text-white hover:opacity-90 cursor-pointer" style="color: #052e16; background: #4ade80;">
-                Registrar abono / pago
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer">
+                Registrar abono restante
+              </button>
+              <button type="button" onclick="markReservationPaid('${r.id}')"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold hover:opacity-90 cursor-pointer" style="color: #052e16; background: #4ade80;">
+                Marcar como pagado
               </button>
             </div>` : ''}
 
@@ -2017,10 +2727,10 @@
       if (amount <= 0) return;
       const next = state.reservations.map(r => {
         if (r.id !== id) return r;
-        const newDeposit = +((Number(r.deposit) || 0) + amount).toFixed(2);
+        const newBalancePaid = +(getBalancePaid(r) + amount).toFixed(2);
         const newPending = Math.max(0, +((Number(r.pending) || 0) - amount).toFixed(2));
         const newStatus = r.status === 'Pendiente' ? 'Confirmada' : r.status;
-        return { ...r, deposit: newDeposit, pending: newPending, status: newStatus };
+        return { ...r, balancePaid: newBalancePaid, balancePaidAt: todayYMD(), pending: newPending, status: newStatus };
       });
       saveState({ ...state, reservations: next });
       renderAll();
@@ -2079,22 +2789,25 @@
 
     document.getElementById('btn-export-csv').addEventListener('click', () => {
       const headers = [
-        'Habitación asignada', 'Categoría', 'Responsable', 'Cédula', 'Teléfono', 'Procedencia',
+        'Habitación asignada', 'Categoría', 'Personas', 'Máx. hab.', 'Responsable', 'Cédula', 'Teléfono', 'Procedencia',
         'Transporte', 'Día entrada', 'Fecha entrada', 'Día salida', 'Fecha salida',
-        'Noches', 'Tarifa/noche', 'Total', 'Reservó (abono)', 'Pendiente', 'Estado', 'Observaciones'
+        'Noches', 'Tarifa/noche', 'Total estadía', 'Monto reservado', 'Restante cancelado', 'Total cobrado', 'Pendiente', 'Control interno (€)', 'Estado', 'Observaciones'
       ];
+      const feeRate = getInternalFeeRate();
       const rows = [...state.reservations]
         .sort((a, b) => a.checkIn.localeCompare(b.checkIn))
         .map(r => {
-          const room = ROOM_MAP[r.roomId] || { name: r.roomId, category: '' };
+          const room = ROOM_MAP[r.roomId] || { name: r.roomId, category: '', capacity: 2 };
           const dIn = parseYMD(r.checkIn);
           const dOut = parseYMD(r.checkOut);
+          const nights = diffNights(r.checkIn, r.checkOut);
+          const guests = getGuestsCount(r);
           return [
-            room.name, room.category, r.guestName, r.cedula, r.phone || '', r.origin,
+            room.name, room.category, guests, room.capacity, r.guestName, r.cedula, r.phone || '', r.origin,
             r.transport, dIn ? WEEKDAYS_FULL[dIn.getDay()] : '', r.checkIn,
             dOut ? WEEKDAYS_FULL[dOut.getDay()] : '', r.checkOut,
-            diffNights(r.checkIn, r.checkOut), r.ratePerNight ?? '', r.total ?? '',
-            r.deposit ?? 0, r.pending ?? 0, r.status, r.notes || ''
+            nights, r.ratePerNight ?? '', r.total ?? '',
+            r.deposit ?? 0, getBalancePaid(r), getTotalPaid(r), r.pending ?? 0, +(guests * nights * feeRate).toFixed(2), r.status, r.notes || ''
           ].map(csvCell).join(',');
         });
       const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\n');

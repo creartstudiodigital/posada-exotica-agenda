@@ -4,10 +4,15 @@ Aplicación web instalable (PWA) para llevar el control de las 10 habitaciones i
 
 - **Enlace en vivo:** https://creartstudiodigital.github.io/posada-exotica-agenda/
 
-## Habitaciones
-- **Matrimoniales (7):** Azul, Verde, Rosada, Lila, Turquesa, Blanca y Vinotinto.
-- **Triples (2):** Amarilla y Naranja.
-- **Cuádruple (1):** Roja.
+## Habitaciones y capacidad permitida
+- **Matrimoniales (7 · máx. 2 personas):** Azul, Verde, Rosada, Lila, Turquesa, Blanca y Vinotinto.
+- **Triples (2 · máx. 3 personas):** Amarilla y Naranja.
+- **Cuádruple (1 · máx. 4 personas):** Roja.
+
+## Funciones principales
+- **Control interno (€):** Calcula **3 € por persona por noche** (cuota editable) dentro de cualquier rango de fechas seleccionado.
+- **Notificación de llegadas de hoy:** Alerta automática cuando llega un huésped y aún tiene saldo pendiente, con botón directo **«Marcar como pagado»**.
+- **Ingresos por rango de fechas:** Separados en **Monto reservado**, **Restante cancelado** y **Total generado** (suma de ambos).
 
 ## Cómo instalarla con ícono en tu teléfono
 
