@@ -333,8 +333,8 @@
           <label class="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
             Moneda:
             <select id="setting-currency" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="€" selected>EUR (€)</option>
               <option value="$">USD ($)</option>
-              <option value="€">EUR (€)</option>
               <option value="Bs.">Bolívares (Bs.)</option>
             </select>
           </label>
@@ -766,27 +766,27 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div class="space-y-1">
-                <label for="field-rate" class="block text-xs font-semibold text-[var(--foreground)]">Tarifa/noche (<span class="currency-symbol">$</span>)</label>
+                <label for="field-rate" class="block text-xs font-semibold text-[var(--foreground)]">Tarifa/noche (<span class="currency-symbol">€</span>)</label>
                 <input id="field-rate" type="number" min="0" step="0.01" placeholder="0"
                   class="w-full px-3 py-2 rounded-lg text-sm tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               </div>
               <div class="space-y-1">
-                <label for="field-total" class="block text-xs font-semibold text-[var(--foreground)]">Total estadía (<span class="currency-symbol">$</span>)</label>
+                <label for="field-total" class="block text-xs font-semibold text-[var(--foreground)]">Total estadía (<span class="currency-symbol">€</span>)</label>
                 <input id="field-total" type="number" min="0" step="0.01" placeholder="0"
                   class="w-full px-3 py-2 rounded-lg text-sm tabular-nums font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               </div>
               <div class="space-y-1">
-                <label for="field-deposit" class="block text-xs font-semibold text-[var(--foreground)]">Cuánto reservó (<span class="currency-symbol">$</span>) *</label>
+                <label for="field-deposit" class="block text-xs font-semibold text-[var(--foreground)]">Cuánto reservó (<span class="currency-symbol">€</span>) *</label>
                 <input id="field-deposit" type="number" min="0" step="0.01" required placeholder="0"
                   class="w-full px-3 py-2 rounded-lg text-sm tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               </div>
               <div class="space-y-1">
-                <label for="field-balancePaid" class="block text-xs font-semibold text-[var(--foreground)]">Restante cancelado (<span class="currency-symbol">$</span>)</label>
+                <label for="field-balancePaid" class="block text-xs font-semibold text-[var(--foreground)]">Restante cancelado (<span class="currency-symbol">€</span>)</label>
                 <input id="field-balancePaid" type="number" min="0" step="0.01" placeholder="0"
                   class="w-full px-3 py-2 rounded-lg text-sm tabular-nums bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               </div>
               <div class="space-y-1">
-                <label for="field-pending" class="block text-xs font-semibold text-[var(--foreground)]">Pendiente (<span class="currency-symbol">$</span>) *</label>
+                <label for="field-pending" class="block text-xs font-semibold text-[var(--foreground)]">Pendiente (<span class="currency-symbol">€</span>) *</label>
                 <input id="field-pending" type="number" min="0" step="0.01" required placeholder="0"
                   class="w-full px-3 py-2 rounded-lg text-sm tabular-nums font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
               </div>
@@ -992,7 +992,7 @@
 
     function fmtMoney(val) {
       const n = Number(val) || 0;
-      const cur = state.settings.currency || '$';
+      const cur = state.settings.currency || '€';
       const formatted = n.toLocaleString('es-VE', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
       return cur === 'Bs.' ? `Bs. ${formatted}` : `${cur}${formatted}`;
     }
@@ -1229,7 +1229,8 @@
     // =========================================================================
     const DEFAULT_STATE = {
       settings: {
-        currency: '$',
+        currency: '€',
+        euroDefaultApplied: true,
         internalFeePerPersonNight: 3,
         rates: { Matrimonial: 65, Triple: 90, 'Cuádruple': 115 }
       },
@@ -1261,14 +1262,19 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const mergedSettings = {
+            ...DEFAULT_STATE.settings,
+            ...(parsed.settings || {}),
+            rates: { ...DEFAULT_STATE.settings.rates, ...((parsed.settings && parsed.settings.rates) || {}) }
+          };
+          if (!(parsed.settings && parsed.settings.euroDefaultApplied)) {
+            mergedSettings.currency = '€';
+            mergedSettings.euroDefaultApplied = true;
+          }
           return {
             ...DEFAULT_STATE,
             ...parsed,
-            settings: {
-              ...DEFAULT_STATE.settings,
-              ...(parsed.settings || {}),
-              rates: { ...DEFAULT_STATE.settings.rates, ...((parsed.settings && parsed.settings.rates) || {}) }
-            },
+            settings: mergedSettings,
             reservations: Array.isArray(parsed.reservations) ? parsed.reservations : []
           };
         }
@@ -1393,7 +1399,7 @@
         updateFormDerived();
       }
       document.querySelectorAll('.currency-symbol').forEach(el => {
-        el.textContent = state.settings.currency || '$';
+        el.textContent = state.settings.currency || '€';
       });
     }
 
@@ -1992,7 +1998,7 @@
           </div>`;
       }).join('');
 
-      document.getElementById('setting-currency').value = state.settings.currency || '$';
+      document.getElementById('setting-currency').value = state.settings.currency || '€';
       CATEGORIES.forEach(cat => {
         document.getElementById(`rate-${cat}`).value = state.settings.rates[cat] ?? 0;
       });
@@ -2551,17 +2557,17 @@
         ['REPORTE CONTROL INTERNO E INGRESOS', `${internoFrom} al ${internoTo}`].map(csvCell).join(','),
         ['Cuota control interno (€/pers./noche)', data.fee].map(csvCell).join(','),
         ['Total control interno (€)', data.totalInternalEur].map(csvCell).join(','),
-        ['Monto reservado', data.sumReserved].map(csvCell).join(','),
-        ['Restante cancelado', data.sumBalancePaid].map(csvCell).join(','),
-        ['Total generado (Reservado + Restante)', data.sumTotalCollected].map(csvCell).join(','),
-        ['Aún pendiente', data.sumPending].map(csvCell).join(','),
+        ['Monto reservado (€)', data.sumReserved].map(csvCell).join(','),
+        ['Restante cancelado (€)', data.sumBalancePaid].map(csvCell).join(','),
+        ['Total generado (€) (Reservado + Restante)', data.sumTotalCollected].map(csvCell).join(','),
+        ['Aún pendiente (€)', data.sumPending].map(csvCell).join(','),
         '',
         ['CONTROL INTERNO', 'Habitación', 'Responsable', 'Entrada', 'Salida', 'Personas', 'Noches en rango', 'Control interno (€)'].map(csvCell).join(','),
         ...data.internalRows.map(({ r, guests, nightsInRange, subtotal }) =>
           ['CI', ROOM_MAP[r.roomId].name, r.guestName, r.checkIn, r.checkOut, guests, nightsInRange, subtotal].map(csvCell).join(',')
         ),
         '',
-        ['INGRESOS', 'Habitación', 'Responsable', 'Entrada', 'Salida', 'Monto reservado', 'Restante cancelado', 'Total generado', 'Pendiente'].map(csvCell).join(','),
+        ['INGRESOS', 'Habitación', 'Responsable', 'Entrada', 'Salida', 'Monto reservado (€)', 'Restante cancelado (€)', 'Total generado (€)', 'Pendiente (€)'].map(csvCell).join(','),
         ...data.incomeRows.map(r => {
           const dep = Number(r.deposit) || 0;
           const bal = getBalancePaid(r);
@@ -3677,7 +3683,7 @@
       const headers = [
         'Habitación asignada', 'Grupo', 'Categoría', 'Personas', 'Máx. hab.', 'Responsable', 'Cédula', 'Teléfono', 'Procedencia',
         'Transporte', 'Desayuno incluido', 'Día entrada', 'Fecha entrada', 'Día salida', 'Fecha salida',
-        'Noches', 'Tarifa/noche', 'Total estadía', 'Monto reservado', 'Restante cancelado', 'Total cobrado', 'Pendiente', 'Control interno (€)', 'Estado', 'Observaciones'
+        'Noches', 'Tarifa/noche (€)', 'Total estadía (€)', 'Monto reservado (€)', 'Restante cancelado (€)', 'Total cobrado (€)', 'Pendiente (€)', 'Control interno (€)', 'Estado', 'Observaciones'
       ];
       const feeRate = getInternalFeeRate();
       const rows = [...state.reservations]
@@ -3731,6 +3737,12 @@
           saveState({
             ...DEFAULT_STATE,
             ...data,
+            settings: {
+              ...DEFAULT_STATE.settings,
+              ...(data.settings || {}),
+              currency: (data.settings && data.settings.euroDefaultApplied) ? (data.settings.currency || '€') : '€',
+              euroDefaultApplied: true
+            },
             isDemo: false,
             demoBannerDismissed: true
           });
