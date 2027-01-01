@@ -2318,6 +2318,7 @@
       const internalRows = [];
       let totalInternalEur = 0;
       let totalGuestNights = 0;
+      let totalPersons = 0;
 
       active.forEach(r => {
         const nightsInRange = nightsInDateRange(r.checkIn, r.checkOut, internoFrom, internoTo);
@@ -2325,6 +2326,7 @@
         const guests = getGuestsCount(r);
         const guestNights = guests * nightsInRange;
         const subtotal = +(guestNights * fee).toFixed(2);
+        totalPersons += guests;
         totalGuestNights += guestNights;
         totalInternalEur += subtotal;
         internalRows.push({ r, guests, nightsInRange, guestNights, fee, subtotal });
@@ -2343,7 +2345,7 @@
       const sumTotalCollected = +(sumReserved + sumBalancePaid).toFixed(2);
       const sumPending = +(incomeRows.reduce((a, r) => a + Math.max(0, Number(r.pending) || 0), 0)).toFixed(2);
 
-      return { fee, internalRows, totalInternalEur: +totalInternalEur.toFixed(2), totalGuestNights, incomeRows, sumReserved, sumBalancePaid, sumTotalCollected, sumPending };
+      return { fee, internalRows, totalInternalEur: +totalInternalEur.toFixed(2), totalGuestNights, totalPersons, incomeRows, sumReserved, sumBalancePaid, sumTotalCollected, sumPending };
     }
 
     function renderInternoView() {
@@ -2401,16 +2403,20 @@
       const data = getInternoReportData();
 
       // KPIs Control interno (€)
+      const rangeText = `${formatShortDateWithDay(internoFrom)} → ${formatShortDateWithDay(internoTo)}`;
+      const personsLabel = `${data.totalPersons} ${data.totalPersons === 1 ? 'persona' : 'personas'}`;
       document.getElementById('interno-kpis').innerHTML = `
-        <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">Total control interno</div>
-          <div class="text-xl font-bold tabular-nums mt-1 text-[var(--primary)]">${fmtEuro(data.totalInternalEur)}</div>
-          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${fmtEuro(data.fee)} × persona × noche</div>
+        <div class="rounded-xl p-3 border space-y-1" style="border-color: var(--primary); background: var(--background);">
+          <div class="text-xs font-semibold text-[var(--primary)]">Total control interno</div>
+          <div class="text-2xl font-bold tabular-nums text-[var(--primary)]">${fmtEuro(data.totalInternalEur)}</div>
+          <div class="text-xs text-[var(--foreground)] capitalize"><strong>Rango:</strong> ${escapeHtml(rangeText)}</div>
+          <div class="text-xs text-[var(--foreground)] tabular-nums"><strong>Personas:</strong> ${personsLabel} · ${data.totalGuestNights} noches-persona</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${fmtEuro(data.fee)} × persona × noche</div>
         </div>
         <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">Noches-persona en rango</div>
-          <div class="text-xl font-bold tabular-nums mt-1 text-[var(--foreground)]">${data.totalGuestNights}</div>
-          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(formatShortDateWithDay(internoFrom))} → ${escapeHtml(formatShortDateWithDay(internoTo))}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Personas en rango</div>
+          <div class="text-xl font-bold tabular-nums mt-1 text-[var(--foreground)]">${data.totalPersons}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">${data.totalGuestNights} noches-persona en total</div>
         </div>
         <div class="rounded-xl p-3 bg-[var(--background)] border border-[var(--border)]">
           <div class="text-xs text-[var(--muted-foreground)]">Reservas activas en rango</div>
@@ -2565,6 +2571,8 @@
       const lines = [
         ['REPORTE CONTROL INTERNO E INGRESOS', `${internoFrom} al ${internoTo}`].map(csvCell).join(','),
         ['Cuota control interno (€/pers./noche)', data.fee].map(csvCell).join(','),
+        ['Cantidad de personas en rango', data.totalPersons].map(csvCell).join(','),
+        ['Noches-persona en rango', data.totalGuestNights].map(csvCell).join(','),
         ['Total control interno (€)', data.totalInternalEur].map(csvCell).join(','),
         ['Monto reservado (€)', data.sumReserved].map(csvCell).join(','),
         ['Restante cancelado (€)', data.sumBalancePaid].map(csvCell).join(','),
