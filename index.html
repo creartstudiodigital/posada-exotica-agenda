@@ -211,6 +211,10 @@
               <span class="inline-block w-2.5 h-2.5 rounded-full" style="background: var(--success);"></span>
               Pagada
             </span>
+            <span class="inline-flex items-center gap-1.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--foreground)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+              Desayuno incluido
+            </span>
           </div>
         </div>
 
@@ -1665,6 +1669,10 @@
 
             const nights = diffNights(res.checkIn, res.checkOut);
             const hasPending = (Number(res.pending) || 0) > 0;
+            const includesBreakfast = hasBreakfast(res);
+            const breakfastIcon = includesBreakfast
+              ? `<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Desayuno incluido"><title>Desayuno incluido</title><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>`
+              : '';
             const leftPct = (startIdx / days.length) * 100;
             const widthPct = (spanCols / days.length) * 100;
             const clippedLeft = res.checkIn < calStart;
@@ -1673,10 +1681,11 @@
             html += `
               <div class="pointer-events-none absolute inset-y-0" style="left: ${roomColWidth}px; right: 0;">
                 <button type="button" data-res-id="${res.id}"
-                  title="${escapeHtml(res.guestName)} · ${escapeHtml(formatShortDateWithDay(res.checkIn))} → ${escapeHtml(formatShortDateWithDay(res.checkOut))} (${nights} ${nights === 1 ? 'noche' : 'noches'})"
+                  title="${escapeHtml(res.guestName)} · ${escapeHtml(formatShortDateWithDay(res.checkIn))} → ${escapeHtml(formatShortDateWithDay(res.checkOut))} (${nights} ${nights === 1 ? 'noche' : 'noches'})${includesBreakfast ? ' · Desayuno incluido' : ''}"
                   class="pointer-events-auto res-bar absolute top-1.5 bottom-1.5 flex items-center gap-1.5 px-2 text-left text-xs font-semibold cursor-pointer overflow-hidden shadow-sm border ${clippedLeft ? 'rounded-l-none' : 'rounded-l-lg'} ${clippedRight ? 'rounded-r-none' : 'rounded-r-lg'}"
                   style="left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); background: ${room.bg}; color: ${room.fg}; border-color: ${room.border};">
                   <span class="inline-block w-2 h-2 rounded-full shrink-0 border border-black/20" style="background: ${hasPending ? '#FACC15' : '#4ADE80'};"></span>
+                  ${breakfastIcon}
                   <span class="truncate">${escapeHtml(res.guestName)}</span>
                   ${calSpan <= 14 || spanCols >= 2 ? `<span class="ml-auto shrink-0 opacity-85 text-xs tabular-nums">${nights}n</span>` : ''}
                 </button>
